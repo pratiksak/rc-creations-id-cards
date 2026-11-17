@@ -1,19 +1,18 @@
-// Session boundary: auth is an httpOnly cookie the backend owns; the frontend's one
-// duty is wiping the react-query cache so one account's data never renders for the next.
-import { queryClient } from "./queryClient";
-import { apiPost } from "./api";
+import { apiPost } from "@/lib/api";
+import { queryClient } from "@/lib/queryClient";
 
-// Call after every successful login/signup.
-export function beginSession(): void {
+// Call after a successful login: the server has set the httpOnly session cookie,
+// and any react-query cache from the previous session must go before the next screen.
+export async function beginSession(): Promise<void> {
   queryClient.clear();
 }
 
-// Call from every sign-out control; the hard redirect resets all in-memory state.
-export async function endSession(redirectTo: string = "/login"): Promise<void> {
+// Every sign-out control must go through here — clearing only the server session
+// would leak the previous admin's cached data to the next login on this browser.
+export async function endSession(): Promise<void> {
   try {
     await apiPost("/auth/logout");
   } finally {
     queryClient.clear();
-    window.location.assign(redirectTo);
   }
 }

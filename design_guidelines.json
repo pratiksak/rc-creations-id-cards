@@ -1,0 +1,209 @@
+{
+  "project_name": "ScholarPass - School ID Card Generation & Admin System",
+  "theme": "professional academic (navy/white, crisp gold/amber accents, high trust)",
+  "colors": {
+    "surfaces": [
+      {
+        "name": "page",
+        "kind": "solid",
+        "bg": "#F8FAFC",
+        "on_bg": "#0F172A",
+        "on_bg_muted": "#475569",
+        "roles": {
+          "link": "#1E40AF",
+          "error": "#DC2626",
+          "success": "#16A34A",
+          "brand": "#1E3A8A"
+        }
+      },
+      {
+        "name": "panel",
+        "kind": "solid",
+        "bg": "#FFFFFF",
+        "on_bg": "#0F172A",
+        "on_bg_muted": "#475569",
+        "roles": {
+          "border": "#E2E8F0",
+          "accent_badge": "#1E3A8A"
+        }
+      },
+      {
+        "name": "card_id_surface",
+        "kind": "solid",
+        "bg": "#FFFFFF",
+        "on_bg": "#0F172A",
+        "on_bg_muted": "#334155",
+        "roles": {
+          "header_bg": "#1E3A8A",
+          "header_text": "#FFFFFF",
+          "header_subtitle": "#93C5FD",
+          "accent_gold": "#D97706",
+          "accent_gold_subtle": "#FEF3C7",
+          "barcode_fill": "#0F172A"
+        }
+      },
+      {
+        "name": "card_id_dark_strip",
+        "kind": "solid",
+        "bg": "#1E3A8A",
+        "on_bg": "#FFFFFF",
+        "on_bg_muted": "#BFDBFE"
+      },
+      {
+        "name": "admin_sidebar",
+        "kind": "solid",
+        "bg": "#0F172A",
+        "on_bg": "#F8FAFC",
+        "on_bg_muted": "#94A3B8"
+      },
+      {
+        "name": "inverse",
+        "kind": "solid",
+        "bg": "#0F172A",
+        "on_bg": "#FFFFFF",
+        "on_bg_muted": "#CBD5E1"
+      },
+      {
+        "name": "hero",
+        "kind": "solid",
+        "bg": "#0F172A",
+        "on_bg": "#FFFFFF",
+        "on_bg_muted": "#CBD5E1",
+        "roles": {
+          "link": "#60A5FA",
+          "error": "#FCA5A5",
+          "success": "#86EFAC"
+        }
+      }
+    ],
+    "accent": "#1E3A8A",
+    "on_accent": "#FFFFFF",
+    "accent_gold": "#D97706",
+    "on_accent_gold": "#FFFFFF"
+  },
+  "typography": {
+    "font_family_import": "@fontsource-variable/plus-jakarta-sans",
+    "font_heading_import": "@fontsource-variable/manrope",
+    "font_sans": "'Plus Jakarta Sans Variable', -apple-system, BlinkMacSystemFont, sans-serif",
+    "font_heading": "'Manrope Variable', -apple-system, BlinkMacSystemFont, sans-serif",
+    "scale_px": {
+      "display": 52,
+      "h1": 40,
+      "h2": 30,
+      "h3": 22,
+      "body": 16,
+      "caption": 14
+    },
+    "id_card_scale": {
+      "school_name": "text-[13px] font-extrabold uppercase tracking-wide leading-tight",
+      "school_sub": "text-[9px] font-medium tracking-normal opacity-90",
+      "student_name": "text-[14px] font-bold tracking-tight text-slate-900 leading-tight",
+      "student_meta_label": "text-[9px] font-semibold uppercase tracking-wider text-slate-500",
+      "student_meta_val": "text-[11px] font-bold text-slate-800",
+      "badge_class": "text-[10px] font-extrabold text-blue-900 bg-blue-50 px-2 py-0.5 rounded border border-blue-200"
+    }
+  },
+  "entry_surfaces": {
+    "/": "split hero landing — brand identity and quick start on left, interactive demo student ID card preview card on right",
+    "/login": "branded academic login card — deep navy header with gold seal accent, demo credentials chip, accessible form panel",
+    "/admin": "high-density academic dashboard — key metrics cards, school registry with student counters, quick-action link generators",
+    "/admin/schools/:id": "school detail cockpit — school profile header, shareable link bar with instant copy, student roster table with instant print triggers",
+    "/fill/:code": "mobile-first dual-pane student entry flow — dynamic form on left/top with instant photo capture/upload, live updating CR80 ID card preview with print button on right/bottom"
+  },
+  "id_card_blueprint": {
+    "dimensions": {
+      "standard": "CR80 standard identity card (85.6mm × 53.98mm / aspect ratio ~1.586)",
+      "preview_container_classes": "w-[340px] sm:w-[360px] h-[216px] sm:h-[228px] rounded-xl shadow-xl overflow-hidden border border-slate-200 bg-white relative flex flex-col justify-between select-none print:shadow-none print:border-slate-800",
+      "portrait_variant_classes": "w-[240px] sm:w-[260px] h-[376px] sm:h-[400px] rounded-xl shadow-xl overflow-hidden border border-slate-200 bg-white relative flex flex-col justify-between"
+    },
+    "card_layers": [
+      "1. Top Header Strip: Deep Academic Navy (#1E3A8A) with school logo/crest, school name, affiliated branch/address snippet",
+      "2. Security Accent: 2px micro-stripe in Amber Gold (#D97706) separator",
+      "3. Core Body: Left column student photo (64x80px with crisp rounded-md border and photo badge) + Right column structured details: Student Full Name (bold), Class & Section, Roll Number, Date of Birth (DD/MM/YYYY), Issue Year / Validity",
+      "4. Decorative Guilloche / Watermark: Subtle low-opacity academic shield icon watermark in the card background (opacity-5)",
+      "5. Bottom Footer Strip: Barcode/QR visualization (SVG or simulated barcode lines from student ID), Principal/Authorized signature placeholder line, emergency contact info"
+    ],
+    "print_css_rules": "@media print { body * { visibility: hidden; } #printable-id-card, #printable-id-card * { visibility: visible; } #printable-id-card { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%) scale(1.1); margin: 0; box-shadow: none !important; border: 1px solid #000; -webkit-print-color-adjust: exact; print-color-adjust: exact; } @page { size: auto; margin: 10mm; } }"
+  },
+  "image_urls": {
+    "student_sample_photos": [
+      {
+        "url": "https://images.unsplash.com/photo-1544717305-2782549b5136?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NDQ2MzR8MHwxfHNlYXJjaHwxfHxzdHVkZW50JTIwcG9ydHJhaXR8ZW58MHx8fHwxNzk0OTIxODc4fDA&ixlib=rb-4.1.0&q=85",
+        "description": "Female student portrait with bright smile and folder",
+        "category": "demo_seed_student_female"
+      },
+      {
+        "url": "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NDQ2MzR8MHwxfHNlYXJjaHwyfHxzdHVkZW50JTIwcG9ydHJhaXR8ZW58MHx8fHwxNzk0OTIxODc4fDA&ixlib=rb-4.1.0&q=85",
+        "description": "Student portrait photography female",
+        "category": "demo_seed_student_female_alt"
+      },
+      {
+        "url": "https://images.unsplash.com/photo-1778110827897-6dc6b6f7c988?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NDQ2MzR8MHwxfHNlYXJjaHwzfHxzdHVkZW50JTIwcG9ydHJhaXR8ZW58MHx8fHwxNzk0OTIxODc4fDA&ixlib=rb-4.1.0&q=85",
+        "description": "Young male student portrait wearing cap",
+        "category": "demo_seed_student_male"
+      },
+      {
+        "url": "https://images.pexels.com/photos/39714941/pexels-photo-39714941.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+        "description": "Student in school uniform smiling in classroom",
+        "category": "demo_seed_student_uniform"
+      }
+    ],
+    "school_logos": [
+      {
+        "url": "https://images.unsplash.com/photo-1695556575317-9d49e3dccf75?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NTY2Njl8MHwxfHNlYXJjaHwxfHx1bml2ZXJzaXR5JTIwY3Jlc3QlMjBsb2dvfGVufDB8fHx8MTc5NDkyMTg3OHww&ixlib=rb-4.1.0&q=85",
+        "description": "Academic crest emblem badge",
+        "category": "default_school_crest"
+      }
+    ]
+  },
+  "layout_and_components": {
+    "design_archetype": "ARCHETYPE 4 + ARCHETYPE 1 hybrid: Swiss Academic Authority (Deep Navy #1E3A8A, Warm Slate #F8FAFC, Gold #D97706, Crisp high-contrast borders)",
+    "mobile_first_rules": [
+      "All action buttons have touch targets >= 44px (py-3 px-4 minimum)",
+      "Form inputs stack vertically on mobile (<640px) and live preview floats or docks with an easy toggle button ('Preview Card' floating pill)",
+      "Public fill link page (/fill/:code) provides one-tap camera/file picker photo upload with live cropping / square auto-fit",
+      "Date inputs follow Indian locale conventions (DD/MM/YYYY placeholder or standard date selector with formatted display)",
+      "Share link has a single-tap 'Copy Link' with immediate visual feedback (tooltip/toast + icon swap to Check mark)"
+    ],
+    "components": {
+      "IDCardPreview": {
+        "path": "frontend/src/components/id-card/IDCardPreview.tsx",
+        "features": "Supports Horizontal CR80 (default) & Vertical layouts, customizable accent colors, barcode simulation, real-time reactive updates from form fields, instant photo preview with fallback initials avatar"
+      },
+      "IDCardPrintDialog": {
+        "path": "frontend/src/components/id-card/IDCardPrintDialog.tsx",
+        "features": "Modal containing printable card view, layout switch, Print / Save PDF button that triggers window.print() with isolated print stylesheet"
+      },
+      "SchoolFormModal": {
+        "path": "frontend/src/components/admin/SchoolFormModal.tsx",
+        "features": "Add/edit school dialog with name, affiliation code, address, contact phone, contact email, optional logo URL/file"
+      },
+      "StudentFillForm": {
+        "path": "frontend/src/components/public/StudentFillForm.tsx",
+        "features": "Responsive student data entry (Full Name, Class/Grade, Roll Number, Date of Birth, Blood Group / Phone optional, Photo Upload). Includes validation, reset, and live sync with the IDCardPreview component"
+      },
+      "AdminNavbar": {
+        "path": "frontend/src/components/layout/AdminNavbar.tsx",
+        "features": "Branded top bar with logo, school switcher/status, demo admin indicator badge, logout action"
+      }
+    }
+  },
+  "motion": {
+    "transitions": "transition-colors duration-150 ease-out, transition-transform duration-200 ease-out, transition-opacity duration-150 ease-in",
+    "card_preview_animation": "Live field updates subtly flash or smoothly animate using simple motion/react opacity fades",
+    "copy_success_pulse": "Copy link button triggers brief scale-95 to scale-100 bounce with checkmark animation"
+  },
+  "accessibility": {
+    "contrast_check": "All text tokens meet minimum 4.5:1 APCA/WCAG AA contrast. Slate-900 on white is 16:1, White on Navy #1E3A8A is 10.5:1, Gold text #B45309 on white is 4.6:1",
+    "form_labels": "All form controls use explicit Shadcn Label components connected via htmlFor and data-testid attributes",
+    "data_testids": "Strict data-testid naming convention on all buttons, inputs, links, and cards (e.g., data-testid='school-submit-button', data-testid='student-name-input', data-testid='copy-fill-link-btn', data-testid='print-id-card-btn', data-testid='login-submit-button')"
+  },
+  "instructions_to_main_agent": [
+    "1. SEED DATA: Pre-populate 2 schools (e.g., 'St. Xavier's Model High School' and 'Delhi Public Academy') with 3-4 sample students each (using Unsplash student photos provided in image_urls) and demo admin account ('admin' / 'admin123').",
+    "2. ADMIN LOGIN: Implement simple cookie session / JWT auth for admin. Support seeded admin/admin123 with a prominent 'Use Demo Credentials' button for 1-click test login.",
+    "3. SCHOOL MANAGEMENT: Admin can create new schools, edit school details, view student rosters, and copy the unique public fill link (format: `${window.location.origin}/fill/${school.share_code}`).",
+    "4. PUBLIC FILL PAGE (/fill/:code): Looks pristine, branded with the school's name and logo. As the user types their name, class, roll number, and DOB or uploads a photo, the ID card preview on the side (or bottom on mobile) updates in real-time.",
+    "5. PRINT / SAVE AS PDF: When student submits or admin clicks 'Print ID Card', display the formatted card with a prominent 'Print / Save as PDF' button triggering window.print() using the specialized @media print CSS rules.",
+    "6. MOBILE FRIENDLY: Ensure the /fill/:code page looks fantastic on mobile screens with responsive layout, sticky preview toggle, and large touch-friendly buttons."
+  ]
+}

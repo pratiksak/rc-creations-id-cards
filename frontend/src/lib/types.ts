@@ -1,0 +1,58 @@
+// Hand-written mirrors of the Pydantic models in backend/models/ — nothing infers
+// across the HTTP boundary, so keep these in sync with the Python side in the same edit.
+
+// mirrors models/auth.py::MeResponse
+export interface Me {
+  username: string;
+}
+
+// mirrors models/school.py::School
+export interface School {
+  id: string;
+  name: string;
+  address: string;
+  phone: string;
+  email: string;
+  logo: string | null;
+  link_code: string;
+  created_at: string;
+  student_count: number;
+}
+
+// mirrors models/school.py::SchoolCreate (also the PUT body)
+export interface SchoolInput {
+  name: string;
+  address: string;
+  phone: string;
+  email: string;
+  logo: string | null;
+}
+
+// mirrors models/school.py::PublicSchool
+export interface PublicSchool {
+  name: string;
+  address: string;
+  logo: string | null;
+  link_code: string;
+}
+
+// mirrors models/student.py::Student
+export interface Student {
+  id: string;
+  school_id: string;
+  name: string;
+  class_name: string;
+  roll_no: string;
+  dob: string;
+  photo: string | null;
+  created_at: string;
+}
+
+// mirrors models/student.py::StudentCreate
+export interface StudentInput {
+  name: string;
+  class_name: string;
+  roll_no: string;
+  dob: string;
+  photo: string | null;
+}
