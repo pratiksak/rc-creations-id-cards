@@ -15,6 +15,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ApiError, apiDelete, apiDownload, apiGet } from "@/lib/api";
 import { SUBMITTED_BY_LABEL, type ClassSummary, type School, type Student } from "@/lib/types";
+import { useIsTablet } from "@/lib/useMediaQuery";
 
 const ALL = "__all__";
 
@@ -22,6 +23,7 @@ export default function SchoolDetail() {
   const { id = "" } = useParams();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const isTablet = useIsTablet();
   const [editOpen, setEditOpen] = useState(false);
   const [classFilter, setClassFilter] = useState(ALL);
   const [previewStudent, setPreviewStudent] = useState<Student | null>(null);
@@ -93,7 +95,7 @@ export default function SchoolDetail() {
   return (
     <div className="min-h-svh bg-[#f6f5f1]">
       <AdminNavbar />
-      <main className="mx-auto max-w-7xl px-4 py-8">
+      <main className="mx-auto max-w-7xl px-3 py-5 sm:px-4 sm:py-8">
         <Link to="/admin" className="inline-flex items-center gap-1 text-sm font-semibold text-slate-700 hover:text-amber-700" data-testid="back-to-schools-link">
           <ArrowLeft className="size-4" /> All schools
         </Link>
@@ -114,8 +116,8 @@ export default function SchoolDetail() {
           <>
             <Card className="mt-4 overflow-hidden py-0">
               <div className="h-2" style={{ backgroundColor: school.card_color }} aria-hidden="true" />
-              <CardContent className="grid gap-6 py-6 lg:grid-cols-[1fr_auto]">
-                <div className="flex flex-wrap items-start gap-4">
+              <CardContent className="grid grid-cols-1 gap-5 px-4 py-5 sm:px-6 sm:py-6 lg:grid-cols-[minmax(0,1fr)_auto]">
+                <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
                   {school.logo ? (
                     <img src={school.logo} alt="" className="size-16 rounded-lg border bg-white object-cover" />
                   ) : (
@@ -124,7 +126,7 @@ export default function SchoolDetail() {
                     </div>
                   )}
                   <div className="min-w-0 flex-1">
-                    <h1 className="font-display text-4xl font-bold tracking-tight text-slate-900" data-testid="school-detail-name">
+                    <h1 className="font-display text-2xl leading-tight font-bold tracking-tight break-words text-slate-900 sm:text-4xl" data-testid="school-detail-name">
                       {school.name}
                     </h1>
                     <p className="text-sm text-slate-500">{school.address || "No address added"}</p>
@@ -183,14 +185,14 @@ export default function SchoolDetail() {
                 <CardDescription>Entries submitted by students, teachers and parents through the fill link.</CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
-                <div className="flex flex-wrap gap-2" data-testid="class-filter-chips">
+                <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 sm:flex-wrap sm:overflow-visible" data-testid="class-filter-chips">
                   {[{ class_name: ALL, count: allStudents.length }, ...classes].map((c) => (
                     <button
                       key={c.class_name}
                       type="button"
                       onClick={() => setClassFilter(c.class_name)}
                       data-testid={`class-chip-${c.class_name === ALL ? "all" : c.class_name.replace(/[^a-zA-Z0-9]+/g, "-")}`}
-                      className={`rounded-full border px-3 py-1 text-xs font-semibold transition-colors duration-150 ${
+                      className={`shrink-0 rounded-full border px-3.5 py-2 text-xs font-semibold transition-colors duration-150 sm:py-1 ${
                         classFilter === c.class_name
                           ? "border-slate-950 bg-slate-950 text-white"
                           : "border-slate-200 bg-white text-slate-700 hover:border-slate-400"
@@ -211,6 +213,7 @@ export default function SchoolDetail() {
                     No students yet — share the fill link to collect entries.
                   </p>
                 ) : (
+                  isTablet ? (
                   <Table data-testid="students-table">
                     <TableHeader>
                       <TableRow>
@@ -278,6 +281,58 @@ export default function SchoolDetail() {
                       ))}
                     </TableBody>
                   </Table>
+                  ) : (
+                  <div className="space-y-2.5" data-testid="students-mobile-list">
+                    {students.map((s) => (
+                      <div key={s.id} className="rounded-xl border bg-white p-3" data-testid={`student-row-${s.id}`}>
+                        <div className="flex items-center gap-3">
+                          {s.photo ? (
+                            <img src={s.photo} alt="" className="size-12 shrink-0 rounded-full border object-cover" />
+                          ) : (
+                            <div className="flex size-12 shrink-0 items-center justify-center rounded-full bg-slate-100 text-sm font-bold text-slate-700">
+                              {initials(s.name)}
+                            </div>
+                          )}
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate font-semibold text-slate-900">{s.name}</p>
+                            <p className="truncate text-xs text-slate-500">
+                              Class {s.class_name} · Roll {s.roll_no} · {formatDate(s.dob)}
+                            </p>
+                            <p className="mt-1 flex flex-wrap gap-1.5 text-[11px]">
+                              <span className="rounded-full bg-amber-50 px-2 py-0.5 font-semibold text-amber-800">
+                                {SUBMITTED_BY_LABEL[s.submitted_by] ?? "Student"}
+                              </span>
+                              {s.blood_group && <span className="rounded-full bg-red-50 px-2 py-0.5 font-semibold text-red-700">{s.blood_group}</span>}
+                              {s.contact_no && <span className="rounded-full bg-slate-100 px-2 py-0.5 text-slate-600">{s.contact_no}</span>}
+                            </p>
+                          </div>
+                        </div>
+                        <div className="mt-3 grid grid-cols-4 gap-2">
+                          <Button variant="outline" className="h-10" onClick={() => setEditStudent(s)} data-testid={`edit-student-btn-${s.id}`} aria-label={`Edit ${s.name}'s details`}>
+                            <UserPen className="size-4" />
+                          </Button>
+                          <Button variant="outline" className="h-10" onClick={() => setPreviewStudent(s)} data-testid={`preview-card-btn-${s.id}`} aria-label={`Preview ID card for ${s.name}`}>
+                            <Eye className="size-4" />
+                          </Button>
+                          <Button variant="outline" className="h-10" onClick={() => downloadOne(s)} disabled={downloadingId === s.id} data-testid={`download-card-btn-${s.id}`} aria-label={`Download ID card PDF for ${s.name}`}>
+                            {downloadingId === s.id ? <Loader2 className="size-4 animate-spin" /> : <FileDown className="size-4" />}
+                          </Button>
+                          <Button
+                            variant="outline"
+                            className="h-10 text-red-600 hover:text-red-700"
+                            onClick={() => {
+                              if (window.confirm(`Delete ${s.name}'s entry?`)) deleteStudent.mutate(s.id);
+                            }}
+                            data-testid={`delete-student-btn-${s.id}`}
+                            aria-label={`Delete ${s.name}'s entry`}
+                          >
+                            <Trash2 className="size-4" />
+                          </Button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                  )
                 )}
               </CardContent>
             </Card>

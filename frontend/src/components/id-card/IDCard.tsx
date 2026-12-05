@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef, useState } from "react";
 import { GraduationCap } from "lucide-react";
 import type { Orientation } from "@/lib/types";
 
@@ -216,11 +217,41 @@ export function IDCard({ school, student }: { school: IdCardSchool; student: IdC
   );
 }
 
-// Sized wrapper so every page shows the card at the same, orientation-correct width.
-export function SizedIDCard({ school, student, testId }: { school: IdCardSchool; student: IdCardStudent; testId?: string }) {
+// Renders the card at its design width, then scales it down to fit narrow containers (phones),
+// so the layout is pixel-identical everywhere instead of reflowing and clipping.
+export function SizedIDCard({
+  school,
+  student,
+  testId,
+  maxWidth,
+}: {
+  school: IdCardSchool;
+  student: IdCardStudent;
+  testId?: string;
+  maxWidth?: number;
+}) {
+  const base = CARD_WIDTH[school.orientation];
+  const ref = useRef<HTMLDivElement>(null);
+  const [scale, setScale] = useState(1);
+
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const update = () => setScale(Math.min(1, el.clientWidth / base));
+    update();
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [base]);
+
+  const height = base * (school.orientation === "portrait" ? 85.6 / 53.98 : 53.98 / 85.6);
   return (
-    <div className="mx-auto max-w-full" style={{ width: CARD_WIDTH[school.orientation] }} data-testid={testId}>
-      <IDCard school={school} student={student} />
+    <div ref={ref} className="mx-auto w-full" style={{ maxWidth: Math.min(base, maxWidth ?? base) }} data-testid={testId}>
+      <div className="relative overflow-hidden" style={{ height: height * scale }}>
+        <div className="absolute top-0 left-0" style={{ width: base, transform: `scale(${scale})`, transformOrigin: "top left" }}>
+          <IDCard school={school} student={student} />
+        </div>
+      </div>
     </div>
   );
 }

@@ -23,7 +23,7 @@ export function AdminNavbar() {
 
   return (
     <header className="sticky top-0 z-20 border-b border-amber-600/40 bg-slate-950/95 text-white backdrop-blur">
-      <div className="mx-auto flex h-16 max-w-7xl items-center gap-3 px-4">
+      <div className="mx-auto flex h-14 max-w-7xl items-center gap-3 px-3 sm:h-16 sm:px-4">
         <BrandMark />
         <span className="ml-3 hidden rounded-full border border-white/15 px-3 py-0.5 text-[11px] font-semibold tracking-wider text-slate-300 uppercase md:inline">
           Admin console
@@ -39,9 +39,10 @@ export function AdminNavbar() {
             variant="ghost"
             className="text-white transition-colors hover:bg-white/10 hover:text-white"
             data-testid="logout-button"
+            aria-label="Logout"
             onClick={handleLogout}
           >
-            <LogOut className="size-4" /> Logout
+            <LogOut className="size-4" /> <span className="hidden sm:inline">Logout</span>
           </Button>
         </div>
       </div>

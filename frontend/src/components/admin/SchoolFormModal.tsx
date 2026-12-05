@@ -137,7 +137,7 @@ export function SchoolFormModal({ open, onOpenChange, school }: SchoolFormModalP
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[92svh] overflow-y-auto sm:max-w-5xl" data-testid="school-form-modal">
+      <DialogContent className="max-h-[94svh] overflow-y-auto sm:max-w-5xl" data-testid="school-form-modal">
         <DialogHeader>
           <DialogTitle className="font-display text-2xl font-bold">
             {school ? "Edit school & card design" : "New school & card design"}
@@ -153,6 +153,14 @@ export function SchoolFormModal({ open, onOpenChange, school }: SchoolFormModalP
             if (form.name.trim()) mutation.mutate(form);
           }}
         >
+          <div className="sticky -top-4 z-10 -mx-4 border-b border-slate-200 bg-white/95 px-4 py-2 backdrop-blur lg:hidden">
+            <SizedIDCard
+              school={{ ...form, name: form.name || "Your School Name" }}
+              student={SAMPLE_STUDENT}
+              testId="school-card-preview-mobile"
+              maxWidth={form.orientation === "portrait" ? 150 : 270}
+            />
+          </div>
           <div className="space-y-4">
             <SectionTitle step={1}>Card header colour</SectionTitle>
             <ColorField label="Header background" value={form.card_color} onChange={(card_color) => set({ card_color })} presets={PRESET_COLORS} testId="card-color" />
@@ -267,7 +275,7 @@ export function SchoolFormModal({ open, onOpenChange, school }: SchoolFormModalP
           </div>
 
           {/* live card preview */}
-          <div className="lg:sticky lg:top-0 lg:self-start">
+          <div className="hidden lg:sticky lg:top-0 lg:block lg:self-start">
             <div className="rounded-2xl border border-slate-200 bg-gradient-to-br from-slate-100 to-slate-50 p-6">
               <p className="mb-4 text-xs font-bold tracking-wider text-slate-500 uppercase">Live card preview</p>
               <SizedIDCard
@@ -281,7 +289,7 @@ export function SchoolFormModal({ open, onOpenChange, school }: SchoolFormModalP
             </div>
           </div>
 
-          <DialogFooter className="lg:col-span-2">
+          <DialogFooter className="sticky -bottom-4 z-10 bg-white lg:col-span-2">
             <Button
               type="button"
               variant="outline"

@@ -37,3 +37,13 @@ extra pages auto. Remote photos fetched with httpx (lib/pdf_response.py). Fronte
 - St. Xavier's Model High School — fill code `HZo3qEzI`, navy, landscape, Fr. Anton Rodrigues
 - Delhi Public Academy — fill code `o7Pqn9D0`, teal, portrait, Mrs. Sunita Sharma
 - (user-created) Shri ram Vidayalaya — 0 students
+
+## Mobile-first (most users are on phones)
+- Photo inputs (student photo, logo, signature): "Take photo" (input capture=environment → phone camera) and
+  "Gallery / Files" (plain file input). testids: `<id>-camera-button`, `<id>-gallery-button`; hidden inputs `<id>-camera`, `<id>`.
+- `SizedIDCard` renders the card at design width (landscape 400px / portrait 260px) and scales it down with
+  transform to fit narrow screens (absolute-positioned inner so it never widens layouts).
+- Fill page < 1024px: fixed bottom bar (`mobile-action-bar`: Preview card + Submit) and a bottom-sheet preview;
+  ≥1024px: side live preview + inline submit. `useIsDesktop` / `useIsTablet` (lib/useMediaQuery.ts) render one variant only.
+- Admin roster < 768px: student cards with 4 large action buttons; ≥768px: table.
+- Inputs/selects are 44px tall with 16px text on phones (no iOS zoom). Toasts sit above the bottom bar on phones.

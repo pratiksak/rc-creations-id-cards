@@ -4,7 +4,7 @@ import { motion } from "motion/react";
 import { ArrowRight } from "lucide-react";
 import { toast } from "sonner";
 import { BrandMark } from "@/components/BrandMark";
-import { IDCard } from "@/components/id-card/IDCard";
+import { SizedIDCard } from "@/components/id-card/IDCard";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
@@ -75,24 +75,24 @@ export default function Home() {
       />
       <div className="pointer-events-none absolute -top-40 -right-40 size-[520px] rounded-full bg-blue-900/40 blur-3xl" aria-hidden="true" />
 
-      <header className="relative mx-auto flex max-w-7xl items-center justify-between px-6 py-6">
+      <header className="relative mx-auto flex max-w-7xl items-center justify-between px-5 py-5 sm:px-6 sm:py-6">
         <BrandMark />
-        <Link to="/admin" className="text-sm font-semibold text-slate-300 transition-colors hover:text-amber-400" data-testid="header-admin-link">
+        <Link to="/admin" className="hidden text-sm font-semibold text-slate-300 transition-colors hover:text-amber-400 sm:block" data-testid="header-admin-link">
           Admin console →
         </Link>
       </header>
 
-      <main className="relative mx-auto grid max-w-7xl items-center gap-14 px-6 pt-6 pb-20 lg:grid-cols-[1.1fr_1fr]">
-        <div>
+      <main className="relative mx-auto grid max-w-7xl items-center gap-10 px-5 pt-4 pb-16 sm:px-6 sm:pt-6 lg:grid-cols-[1.1fr_1fr] lg:gap-14 lg:pb-20">
+        <div className="min-w-0">
           <p className="text-xs font-bold tracking-[0.3em] text-amber-400 uppercase" data-testid="home-firm-label">
             RC Creations presents
           </p>
-          <h1 className="mt-4 font-display text-5xl leading-[1.05] font-bold tracking-tight sm:text-6xl" data-testid="home-title">
+          <h1 className="mt-4 font-display text-[2.6rem] leading-[1.05] font-bold tracking-tight sm:text-6xl" data-testid="home-title">
             Distinguished school ID cards,
             <span className="block text-amber-400 italic">crafted from a single link.</span>
           </h1>
           <div className="mt-8 flex flex-wrap items-center gap-3">
-            <Link to="/admin" data-testid="admin-login-link" className={buttonVariants({ size: "lg", className: "bg-amber-600 hover:bg-amber-700" })}>
+            <Link to="/admin" data-testid="admin-login-link" className={buttonVariants({ size: "lg", className: "h-12 w-full bg-amber-600 text-base hover:bg-amber-700 sm:w-auto" })}>
               Admin login <ArrowRight className="size-4" />
             </Link>
           </div>
@@ -108,29 +108,29 @@ export default function Home() {
                 data-testid="fill-code-input"
                 className="border-white/20 bg-white/10 text-white placeholder:text-slate-500"
               />
-              <Button variant="secondary" onClick={go} data-testid="go-fill-button">
+              <Button variant="secondary" className="h-11" onClick={go} data-testid="go-fill-button">
                 Open
               </Button>
             </div>
           </div>
         </div>
 
-        <div className="relative flex min-h-[460px] items-center justify-center" data-testid="home-demo-card">
+        <div className="relative mx-auto w-full max-w-[520px] lg:min-h-[460px]" data-testid="home-demo-card">
           <motion.div
             initial={{ opacity: 0, rotate: -8, x: -20 }}
             animate={{ opacity: 1, rotate: -6, x: 0, y: [0, -8, 0] }}
             transition={{ duration: 0.8, y: { duration: 7, repeat: Infinity, ease: "easeInOut" } }}
-            className="absolute top-4 left-0 w-[250px] max-w-[60%] sm:left-6"
+            className="absolute top-0 left-0 w-[46%] sm:top-4 sm:left-4"
           >
-            <IDCard school={DEMO_PORTRAIT} student={STUDENT_B} />
+            <SizedIDCard school={DEMO_PORTRAIT} student={STUDENT_B} />
           </motion.div>
           <motion.div
             initial={{ opacity: 0, rotate: 6, y: 20 }}
             animate={{ opacity: 1, rotate: 3, y: [0, -10, 0] }}
             transition={{ duration: 0.8, delay: 0.15, y: { duration: 6, repeat: Infinity, ease: "easeInOut" } }}
-            className="relative z-10 mt-40 ml-auto w-[380px] max-w-[85%]"
+            className="relative z-10 ml-auto w-[82%] pt-[38%] lg:pt-40"
           >
-            <IDCard school={DEMO_LANDSCAPE} student={STUDENT_A} />
+            <SizedIDCard school={DEMO_LANDSCAPE} student={STUDENT_A} />
           </motion.div>
         </div>
       </main>

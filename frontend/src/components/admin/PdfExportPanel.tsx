@@ -55,7 +55,7 @@ export function PdfExportPanel({ schools, fixedSchoolId }: PdfExportPanelProps) 
   return (
     <div className="flex flex-wrap items-end gap-3" data-testid="pdf-export-panel">
       {!fixedSchoolId && (
-        <div className="min-w-56 flex-1 space-y-1.5">
+        <div className="w-full space-y-1.5 sm:w-auto sm:min-w-56 sm:flex-1">
           <p className="text-[11px] font-bold tracking-wider text-slate-500 uppercase">School</p>
           <Select
             value={schoolId}
@@ -77,7 +77,7 @@ export function PdfExportPanel({ schools, fixedSchoolId }: PdfExportPanelProps) 
           </Select>
         </div>
       )}
-      <div className="min-w-44 flex-1 space-y-1.5">
+      <div className="w-full space-y-1.5 sm:w-auto sm:min-w-44 sm:flex-1">
         <p className="text-[11px] font-bold tracking-wider text-slate-500 uppercase">Class</p>
         <Select value={className} onValueChange={setClassName}>
           <SelectTrigger className="w-full bg-white" data-testid="pdf-class-select">
@@ -93,7 +93,7 @@ export function PdfExportPanel({ schools, fixedSchoolId }: PdfExportPanelProps) 
           </SelectContent>
         </Select>
       </div>
-      <Button onClick={download} disabled={busy || !activeId || count === 0} data-testid="generate-pdf-button">
+      <Button className="h-11 w-full sm:h-9 sm:w-auto" onClick={download} disabled={busy || !activeId || count === 0} data-testid="generate-pdf-button">
         {busy ? <Loader2 className="size-4 animate-spin" /> : <FileDown className="size-4" />}
         {busy ? "Generating…" : "Generate A4 PDF"}
       </Button>

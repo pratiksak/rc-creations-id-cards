@@ -61,20 +61,20 @@ export function StudentEditDialog({ school, student, onClose }: StudentEditDialo
         </DialogHeader>
         {form && (
           <form
-            className="grid gap-6 md:grid-cols-[1fr_auto]"
+            className="grid min-w-0 gap-6 md:grid-cols-[minmax(0,1fr)_auto]"
             onSubmit={(e) => {
               e.preventDefault();
               if (isStudentValid(form)) save.mutate(form);
             }}
           >
             <StudentFields form={form} set={set} />
-            <div className="md:sticky md:top-0 md:self-start">
+            <div className="order-first md:order-none md:sticky md:top-0 md:self-start">
               <div className="rounded-xl bg-gradient-to-br from-slate-100 to-slate-50 p-4">
                 <p className="mb-3 text-xs font-bold tracking-wider text-slate-500 uppercase">Card preview</p>
-                <SizedIDCard school={school} student={form} testId="student-edit-preview" />
+                <SizedIDCard school={school} student={form} testId="student-edit-preview" maxWidth={school.orientation === "portrait" ? 200 : 360} />
               </div>
             </div>
-            <DialogFooter className="md:col-span-2">
+            <DialogFooter className="sticky -bottom-4 z-10 bg-white md:col-span-2">
               <Button type="button" variant="outline" onClick={onClose} data-testid="student-edit-cancel-button">
                 Cancel
               </Button>

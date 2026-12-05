@@ -15,15 +15,15 @@ import type { Me, School } from "@/lib/types";
 function Metric({ icon: Icon, value, label, testId }: { icon: typeof Users; value: string | number; label: string; testId: string }) {
   return (
     <Card size="sm" className="border-slate-200/80">
-      <CardContent className="flex items-center gap-4">
-        <div className="flex size-11 items-center justify-center rounded-lg bg-slate-950 text-amber-400">
+      <CardContent className="flex flex-col items-start gap-2 px-3 sm:flex-row sm:items-center sm:gap-4 sm:px-4">
+        <div className="flex size-9 items-center justify-center rounded-lg bg-slate-950 text-amber-400 sm:size-11">
           <Icon className="size-5" />
         </div>
         <div>
-          <p className="font-display text-3xl leading-none font-bold text-slate-900" data-testid={testId}>
+          <p className="font-display text-2xl leading-none font-bold text-slate-900 sm:text-3xl" data-testid={testId}>
             {value}
           </p>
-          <p className="mt-1 text-xs font-semibold tracking-wider text-slate-500 uppercase">{label}</p>
+          <p className="mt-1 text-[10px] leading-tight font-semibold tracking-wider text-slate-500 uppercase sm:text-xs">{label}</p>
         </div>
       </CardContent>
     </Card>
@@ -62,19 +62,19 @@ export default function AdminDashboard() {
   return (
     <div className="min-h-svh bg-[#f6f5f1]">
       <AdminNavbar />
-      <main className="mx-auto max-w-7xl px-4 py-10">
+      <main className="mx-auto max-w-7xl px-3 py-6 sm:px-4 sm:py-10">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <p className="text-xs font-bold tracking-[0.25em] text-amber-700 uppercase">RC Creations · Admin</p>
-            <h1 className="mt-1 font-display text-4xl font-bold tracking-tight text-slate-900">Schools & ID cards</h1>
+            <h1 className="mt-1 font-display text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">Schools & ID cards</h1>
             <p className="mt-1 text-sm text-slate-500">Design each school's card, share its link, export class-wise A4 PDFs.</p>
           </div>
-          <Button size="lg" data-testid="add-school-button" onClick={openCreate}>
+          <Button size="lg" className="h-11 w-full sm:w-auto" data-testid="add-school-button" onClick={openCreate}>
             <Plus className="size-4" /> New school
           </Button>
         </div>
 
-        <div className="mt-8 grid gap-4 sm:grid-cols-3">
+        <div className="mt-6 grid grid-cols-3 gap-2 sm:mt-8 sm:gap-4">
           <Metric icon={Building2} value={loading ? "…" : schools.length} label="Schools" testId="metric-schools" />
           <Metric icon={Users} value={loading ? "…" : totalStudents} label="Student entries" testId="metric-students" />
           <Metric
@@ -142,7 +142,7 @@ export default function AdminDashboard() {
                       </div>
                     )}
                     <div className="min-w-0 flex-1">
-                      <h3 className="truncate font-display text-xl font-bold text-slate-900">{s.name}</h3>
+                      <h3 className="line-clamp-2 font-display text-xl leading-tight font-bold text-slate-900">{s.name}</h3>
                       <p className="truncate text-xs text-slate-500">{s.address || "No address added"}</p>
                       <div className="mt-2 flex flex-wrap gap-1.5 text-[11px] font-semibold">
                         <span className="rounded-full bg-slate-100 px-2 py-0.5 text-slate-600 capitalize">{s.orientation}</span>

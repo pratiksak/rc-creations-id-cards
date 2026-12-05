@@ -18,7 +18,7 @@ export default function App() {
         <Route path="/fill/:code" element={<FillPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
-      <Toaster />
+      <Toaster mobileOffset={{ bottom: 96 }} />
     </>
   );
 }
