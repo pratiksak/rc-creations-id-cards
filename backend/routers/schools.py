@@ -1,15 +1,16 @@
-"""Admin-facing school management + per-school student roster (all routes admin-only)."""
+"""Admin-facing school management, class-wise roster and A4 ID-card PDFs (all routes admin-only)."""
 
 import secrets
 
-from fastapi import APIRouter, Depends, HTTPException
-from pymongo import DESCENDING
+from fastapi import APIRouter, Depends, HTTPException, Response
+from pymongo import ASCENDING, DESCENDING
 
 from lib.db import db
-from routers.auth import require_admin
+from lib.pdf_response import pdf_response
 from models.base import aware
 from models.school import School, SchoolCreate
-from models.student import Student
+from models.student import ClassSummary, Student
+from routers.auth import require_admin
 
 router = APIRouter(prefix="/schools", dependencies=[Depends(require_admin)])
 
@@ -55,7 +56,9 @@ async def create_school(body: SchoolCreate) -> School:
 
 @router.get("/{school_id}", response_model=School)
 async def get_school(school_id: str) -> School:
-    return _school(await _school_or_404(school_id))
+    school = _school(await _school_or_404(school_id))
+    school.student_count = await db.students.count_documents({"school_id": school.id})
+    return school
 
 
 @router.put("/{school_id}", response_model=School)
@@ -68,23 +71,68 @@ async def update_school(school_id: str, body: SchoolCreate) -> School:
 
 @router.delete("/{school_id}")
 async def delete_school(school_id: str) -> dict[str, bool]:
+    # Narrow hard delete, only from an explicit, confirmed admin action.
     await _school_or_404(school_id)
     await db.students.delete_many({"school_id": school_id})
     await db.schools.delete_one({"id": school_id})
     return {"ok": True}
 
 
-@router.get("/{school_id}/students", response_model=list[Student])
-async def school_students(school_id: str) -> list[Student]:
+@router.get("/{school_id}/classes", response_model=list[ClassSummary])
+async def school_classes(school_id: str) -> list[ClassSummary]:
     await _school_or_404(school_id)
-    docs = await db.students.find({"school_id": school_id}).sort("created_at", DESCENDING).to_list(2000)
+    rows = await db.students.aggregate(
+        [
+            {"$match": {"school_id": school_id}},
+            {"$group": {"_id": "$class_name", "count": {"$sum": 1}}},
+            {"$sort": {"_id": 1}},
+        ]
+    ).to_list(500)
+    return [ClassSummary(class_name=r["_id"], count=r["count"]) for r in rows]
+
+
+@router.get("/{school_id}/students", response_model=list[Student])
+async def school_students(school_id: str, class_name: str | None = None) -> list[Student]:
+    await _school_or_404(school_id)
+    query: dict = {"school_id": school_id}
+    if class_name:
+        query["class_name"] = class_name
+    docs = (
+        await db.students.find(query)
+        .sort([("class_name", ASCENDING), ("roll_no", ASCENDING)])
+        .to_list(2000)
+    )
     return [_student(d) for d in docs]
 
 
 @router.delete("/{school_id}/students/{student_id}")
 async def delete_student(school_id: str, student_id: str) -> dict[str, bool]:
+    # Narrow hard delete, only from an explicit, confirmed admin action.
     await _school_or_404(school_id)
     result = await db.students.delete_one({"id": student_id, "school_id": school_id})
     if result.deleted_count == 0:
         raise HTTPException(status_code=404, detail="Student not found")
     return {"ok": True}
+
+
+@router.get("/{school_id}/pdf")
+async def school_pdf(
+    school_id: str, class_name: str | None = None, student_id: str | None = None
+) -> Response:
+    """A4 PDF of standard CR80 ID cards — whole school, one class, or one student."""
+    school = _school(await _school_or_404(school_id))
+    query: dict = {"school_id": school.id}
+    if class_name:
+        query["class_name"] = class_name
+    if student_id:
+        query["id"] = student_id
+    docs = (
+        await db.students.find(query)
+        .sort([("class_name", ASCENDING), ("roll_no", ASCENDING)])
+        .to_list(2000)
+    )
+    students = [_student(d) for d in docs]
+    if not students:
+        raise HTTPException(status_code=404, detail="No student entries for this selection")
+    label = students[0].name if student_id else (f"class-{class_name}" if class_name else "")
+    return await pdf_response(school, students, label)

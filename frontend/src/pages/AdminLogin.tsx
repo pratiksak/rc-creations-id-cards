@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { GraduationCap, KeyRound, Sparkles, User } from "lucide-react";
+import { KeyRound, Sparkles, User } from "lucide-react";
 import { toast } from "sonner";
+import { BrandMark } from "@/components/BrandMark";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -51,16 +52,22 @@ export default function AdminLogin() {
   };
 
   return (
-    <div className="flex min-h-svh items-center justify-center bg-slate-950 px-4 py-10">
-      <Card className="w-full max-w-md overflow-hidden border-slate-200/10 bg-white">
-        <div className="flex flex-col items-center gap-2 bg-blue-900 px-6 py-8 text-white">
-          <div className="flex size-14 items-center justify-center rounded-full border-2 border-amber-500 bg-blue-950">
-            <GraduationCap className="size-7 text-amber-400" />
-          </div>
-          <h1 className="font-heading text-xl font-extrabold tracking-tight">ScholarPass</h1>
-          <p className="text-xs text-blue-300">Admin sign in — manage schools and ID cards</p>
+    <div className="relative flex min-h-svh items-center justify-center overflow-hidden bg-slate-950 px-4 py-10">
+      <div
+        className="pointer-events-none absolute inset-0 opacity-[0.07]"
+        style={{
+          backgroundImage:
+            "repeating-linear-gradient(45deg, #d97706 0 1px, transparent 1px 22px), repeating-linear-gradient(-45deg, #d97706 0 1px, transparent 1px 22px)",
+        }}
+        aria-hidden="true"
+      />
+      <Card className="relative w-full max-w-md overflow-hidden border-0 bg-white py-0 shadow-2xl">
+        <div className="flex flex-col items-center gap-3 bg-slate-950 px-6 py-8 text-white">
+          <BrandMark size="lg" />
+          <p className="text-xs text-slate-400">Admin sign in — manage schools, cards and PDFs</p>
         </div>
-        <CardContent className="pt-6">
+        <div className="h-[3px] bg-gradient-to-r from-amber-700 via-amber-400 to-amber-700" aria-hidden="true" />
+        <CardContent className="py-6">
           <form
             className="space-y-4"
             onSubmit={(e) => {
@@ -99,13 +106,7 @@ export default function AdminLogin() {
                 />
               </div>
             </div>
-            <Button
-              type="submit"
-              className="w-full"
-              size="lg"
-              disabled={login.isPending}
-              data-testid="login-submit-button"
-            >
+            <Button type="submit" className="w-full" size="lg" disabled={login.isPending} data-testid="login-submit-button">
               {login.isPending ? "Signing in…" : "Sign in"}
             </Button>
             <Button

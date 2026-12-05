@@ -39,6 +39,9 @@ INDEXES: dict[str, list[IndexModel]] = {
         IndexModel(
             [("school_id", ASCENDING), ("created_at", DESCENDING)], name="school_created"
         ),
+        IndexModel(
+            [("school_id", ASCENDING), ("class_name", ASCENDING)], name="school_class"
+        ),
     ],
 }
 

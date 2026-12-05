@@ -27,6 +27,10 @@ SCHOOLS: list[dict] = [
             "phone": "+91 22 6123 4567",
             "email": "office@stxaviermhs.edu.in",
             "logo": None,
+            "card_color": "#1e3a8a",
+            "orientation": "landscape",
+            "principal_name": "Fr. Anton Rodrigues",
+            "principal_signature": None,
         },
         "students": [
             {"name": "Ananya Sharma", "class_name": "10 · A", "roll_no": "22B451", "dob": "2010-06-15", "photo": GIRL_1},
@@ -42,6 +46,10 @@ SCHOOLS: list[dict] = [
             "phone": "+91 11 4455 6677",
             "email": "admin@dpa.ac.in",
             "logo": None,
+            "card_color": "#0f766e",
+            "orientation": "portrait",
+            "principal_name": "Mrs. Sunita Sharma",
+            "principal_signature": None,
         },
         "students": [
             {"name": "Zoya Khan", "class_name": "11 · Science", "roll_no": "21S007", "dob": "2009-01-23", "photo": GIRL_3},
@@ -57,8 +65,14 @@ async def seed() -> None:
     await ensure_indexes()
     for entry in SCHOOLS:
         info = entry["school"]
-        if await db.schools.find_one({"name": info["name"]}):
-            print(f"skipped (exists): {info['name']}")
+        existing = await db.schools.find_one({"name": info["name"]})
+        if existing:
+            # upgrade older demo docs with the new card customisation fields
+            await db.schools.update_one(
+                {"id": existing["id"]},
+                {"$set": {k: v for k, v in info.items() if k != "name"}},
+            )
+            print(f"updated: {info['name']} — fill code {existing['link_code']}")
             continue
         school = School(link_code=secrets.token_urlsafe(6), **info)
         await db.schools.insert_one(school.model_dump())

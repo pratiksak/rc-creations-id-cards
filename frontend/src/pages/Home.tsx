@@ -1,29 +1,43 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { motion } from "motion/react";
-import { ArrowRight, Building2, GraduationCap, Printer, Share2 } from "lucide-react";
+import { ArrowRight, Building2, FileDown, Palette, Share2 } from "lucide-react";
 import { toast } from "sonner";
+import { BrandMark } from "@/components/BrandMark";
 import { IDCard } from "@/components/id-card/IDCard";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
-const DEMO_SCHOOL = {
+const DEMO_LANDSCAPE = {
   name: "Springfield Model High School",
   address: "12 Orchard Road, Mumbai 400001",
   logo: null,
+  card_color: "#1e3a8a",
+  orientation: "landscape" as const,
+  principal_name: "Dr. Meenakshi Rao",
+  principal_signature: null,
 };
-const DEMO_STUDENT = {
+const DEMO_PORTRAIT = { ...DEMO_LANDSCAPE, name: "Royal Heritage Academy", card_color: "#7f1d1d", orientation: "portrait" as const };
+const STUDENT_A = {
   name: "Ananya Sharma",
   class_name: "10 · A",
   roll_no: "22B451",
   dob: "2010-06-15",
-  photo: "https://images.unsplash.com/photo-1544717305-2782549b5136?crop=entropy&cs=srgb&fm=jpg&q=85&w=400",
+  photo: "https://images.unsplash.com/photo-1578933301026-3e5e901126dc?crop=entropy&cs=srgb&fm=jpg&q=85&w=400",
+};
+const STUDENT_B = {
+  name: "Kabir Verma",
+  class_name: "8 · C",
+  roll_no: "24C112",
+  dob: "2012-11-02",
+  photo: "https://images.unsplash.com/photo-1610533289180-9d90161eba40?crop=entropy&cs=srgb&fm=jpg&q=85&w=400",
 };
 
 const STEPS = [
-  { icon: Building2, text: "Admin adds the school information" },
-  { icon: Share2, text: "A private fill link is generated — share it with staff" },
-  { icon: Printer, text: "Staff fill student details, preview, then print / save as PDF" },
+  { icon: Building2, title: "Register the school", text: "Name, logo, principal and signature" },
+  { icon: Palette, title: "Design the card", text: "Header colour, landscape or portrait" },
+  { icon: Share2, title: "Share one link", text: "Students, teachers or parents submit details" },
+  { icon: FileDown, title: "Print-ready PDFs", text: "School- or class-wise, standard size on A4" },
 ];
 
 export default function Home() {
@@ -31,7 +45,7 @@ export default function Home() {
   const [code, setCode] = useState("");
 
   const go = () => {
-    const trimmed = code.trim();
+    const trimmed = code.trim().split("/").filter(Boolean).pop() ?? "";
     if (!trimmed) {
       toast.error("Enter the fill link code you received from the school");
       return;
@@ -40,53 +54,68 @@ export default function Home() {
   };
 
   return (
-    <div className="min-h-svh bg-slate-950 text-white">
-      <div className="mx-auto grid min-h-svh max-w-6xl items-center gap-12 px-4 py-16 lg:grid-cols-2">
+    <div className="relative min-h-svh overflow-hidden bg-slate-950 text-white">
+      <div
+        className="pointer-events-none absolute inset-0 opacity-[0.07]"
+        style={{
+          backgroundImage:
+            "repeating-linear-gradient(45deg, #d97706 0 1px, transparent 1px 22px), repeating-linear-gradient(-45deg, #d97706 0 1px, transparent 1px 22px)",
+        }}
+        aria-hidden="true"
+      />
+      <div className="pointer-events-none absolute -top-40 -right-40 size-[520px] rounded-full bg-blue-900/40 blur-3xl" aria-hidden="true" />
+
+      <header className="relative mx-auto flex max-w-7xl items-center justify-between px-6 py-6">
+        <BrandMark />
+        <Link to="/admin" className="text-sm font-semibold text-slate-300 transition-colors hover:text-amber-400" data-testid="header-admin-link">
+          Admin console →
+        </Link>
+      </header>
+
+      <main className="relative mx-auto grid max-w-7xl items-center gap-14 px-6 pt-6 pb-20 lg:grid-cols-[1.1fr_1fr]">
         <div>
-          <div className="flex items-center gap-2">
-            <div className="flex size-10 items-center justify-center rounded-lg bg-amber-600">
-              <GraduationCap className="size-6" />
-            </div>
-            <span className="font-heading text-xl font-extrabold tracking-tight">ScholarPass</span>
-          </div>
-          <h1 className="mt-8 font-heading text-4xl font-extrabold leading-tight tracking-tight sm:text-5xl">
-            Student ID cards,
-            <br />
-            from a single link.
-          </h1>
-          <p className="mt-4 max-w-md text-base text-slate-300">
-            The admin registers the school and shares a private fill link. Staff submit student
-            details, watch the card update live, and print it — or save as PDF — in one click.
+          <p className="text-xs font-bold tracking-[0.3em] text-amber-400 uppercase" data-testid="home-firm-label">
+            RC Creations presents
           </p>
-          <ul className="mt-6 space-y-3">
-            {STEPS.map(({ icon: Icon, text }) => (
-              <li key={text} className="flex items-center gap-3 text-sm text-slate-300">
-                <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-white/10">
-                  <Icon className="size-4 text-amber-400" />
+          <h1 className="mt-4 font-display text-5xl leading-[1.05] font-bold tracking-tight sm:text-6xl" data-testid="home-title">
+            Distinguished school ID cards,
+            <span className="block text-amber-400 italic">crafted from a single link.</span>
+          </h1>
+          <p className="mt-6 max-w-lg text-base leading-relaxed text-slate-300">
+            RC Creations designs each school's card — colour, layout and principal's signature — then shares one secure
+            link. Families and staff submit details with a live preview, and the office receives print-ready A4 sheets.
+          </p>
+
+          <div className="mt-8 grid max-w-xl gap-3 sm:grid-cols-2">
+            {STEPS.map(({ icon: Icon, title, text }, i) => (
+              <div key={title} className="flex gap-3 rounded-xl border border-white/10 bg-white/[0.04] p-3 backdrop-blur">
+                <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-amber-600/15 text-amber-400">
+                  <Icon className="size-4" />
                 </span>
-                {text}
-              </li>
+                <div>
+                  <p className="text-sm font-semibold">
+                    <span className="mr-1 text-amber-500">0{i + 1}</span> {title}
+                  </p>
+                  <p className="text-xs text-slate-400">{text}</p>
+                </div>
+              </div>
             ))}
-          </ul>
+          </div>
+
           <div className="mt-8 flex flex-wrap items-center gap-3">
-            <Link
-              to="/admin"
-              data-testid="admin-login-link"
-              className={buttonVariants({ size: "lg" })}
-            >
+            <Link to="/admin" data-testid="admin-login-link" className={buttonVariants({ size: "lg", className: "bg-amber-600 hover:bg-amber-700" })}>
               Admin login <ArrowRight className="size-4" />
             </Link>
           </div>
-          <div className="mt-8 max-w-sm">
-            <p className="text-xs font-semibold tracking-wider text-slate-400 uppercase">
-              Have a fill link code?
-            </p>
+
+          <div className="mt-8 max-w-md rounded-xl border border-white/10 bg-white/[0.04] p-4">
+            <p className="text-xs font-semibold tracking-wider text-slate-400 uppercase">Received a school link?</p>
             <div className="mt-2 flex gap-2">
               <Input
                 value={code}
                 onChange={(e) => setCode(e.target.value)}
                 onKeyDown={(e) => e.key === "Enter" && go()}
-                placeholder="Paste the code from your link"
+                placeholder="Paste the link or code"
                 data-testid="fill-code-input"
                 className="border-white/20 bg-white/10 text-white placeholder:text-slate-500"
               />
@@ -96,17 +125,30 @@ export default function Home() {
             </div>
           </div>
         </div>
-        <div className="flex justify-center lg:justify-end">
+
+        <div className="relative flex min-h-[460px] items-center justify-center" data-testid="home-demo-card">
           <motion.div
-            animate={{ y: [0, -10, 0] }}
-            transition={{ duration: 6, repeat: Infinity, ease: "easeInOut" }}
-            className="w-[360px] max-w-full"
-            data-testid="home-demo-card"
+            initial={{ opacity: 0, rotate: -8, x: -20 }}
+            animate={{ opacity: 1, rotate: -6, x: 0, y: [0, -8, 0] }}
+            transition={{ duration: 0.8, y: { duration: 7, repeat: Infinity, ease: "easeInOut" } }}
+            className="absolute top-4 left-0 w-[250px] max-w-[60%] sm:left-6"
           >
-            <IDCard school={DEMO_SCHOOL} student={DEMO_STUDENT} />
+            <IDCard school={DEMO_PORTRAIT} student={STUDENT_B} />
+          </motion.div>
+          <motion.div
+            initial={{ opacity: 0, rotate: 6, y: 20 }}
+            animate={{ opacity: 1, rotate: 3, y: [0, -10, 0] }}
+            transition={{ duration: 0.8, delay: 0.15, y: { duration: 6, repeat: Infinity, ease: "easeInOut" } }}
+            className="relative z-10 mt-40 ml-auto w-[380px] max-w-[85%]"
+          >
+            <IDCard school={DEMO_LANDSCAPE} student={STUDENT_A} />
           </motion.div>
         </div>
-      </div>
+      </main>
+
+      <footer className="relative border-t border-white/10 py-6 text-center text-xs text-slate-500">
+        © {new Date().getFullYear()} RC Creations · School ID Card Studio
+      </footer>
     </div>
   );
 }

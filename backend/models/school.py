@@ -13,6 +13,10 @@ class SchoolCreate(BaseModel):
     phone: str = ""
     email: str = ""
     logo: str | None = Field(default=None, max_length=3_000_000)
+    card_color: str = Field(default="#1e3a8a", pattern=r"^#[0-9a-fA-F]{6}$")
+    orientation: str = Field(default="landscape", pattern=r"^(landscape|portrait)$")
+    principal_name: str = ""
+    principal_signature: str | None = Field(default=None, max_length=3_000_000)
 
 
 class School(BaseModel):
@@ -22,15 +26,23 @@ class School(BaseModel):
     phone: str = ""
     email: str = ""
     logo: str | None = None
+    card_color: str = "#1e3a8a"
+    orientation: str = "landscape"
+    principal_name: str = ""
+    principal_signature: str | None = None
     link_code: str
     created_at: datetime = Field(default_factory=utcnow)
     student_count: int = 0
 
 
 class PublicSchool(BaseModel):
-    """Only what the fill-link page needs — no admin-only fields."""
+    """What the fill-link page needs — card customisation included, no admin-only fields."""
 
     name: str
     address: str
     logo: str | None = None
     link_code: str
+    card_color: str = "#1e3a8a"
+    orientation: str = "landscape"
+    principal_name: str = ""
+    principal_signature: str | None = None

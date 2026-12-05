@@ -1,6 +1,9 @@
 // Hand-written mirrors of the Pydantic models in backend/models/ — nothing infers
 // across the HTTP boundary, so keep these in sync with the Python side in the same edit.
 
+export type Orientation = "landscape" | "portrait";
+export type SubmittedBy = "student" | "teacher" | "parent";
+
 // mirrors models/auth.py::MeResponse
 export interface Me {
   username: string;
@@ -14,6 +17,10 @@ export interface School {
   phone: string;
   email: string;
   logo: string | null;
+  card_color: string;
+  orientation: Orientation;
+  principal_name: string;
+  principal_signature: string | null;
   link_code: string;
   created_at: string;
   student_count: number;
@@ -26,6 +33,10 @@ export interface SchoolInput {
   phone: string;
   email: string;
   logo: string | null;
+  card_color: string;
+  orientation: Orientation;
+  principal_name: string;
+  principal_signature: string | null;
 }
 
 // mirrors models/school.py::PublicSchool
@@ -34,6 +45,10 @@ export interface PublicSchool {
   address: string;
   logo: string | null;
   link_code: string;
+  card_color: string;
+  orientation: Orientation;
+  principal_name: string;
+  principal_signature: string | null;
 }
 
 // mirrors models/student.py::Student
@@ -45,6 +60,7 @@ export interface Student {
   roll_no: string;
   dob: string;
   photo: string | null;
+  submitted_by: SubmittedBy;
   created_at: string;
 }
 
@@ -55,4 +71,17 @@ export interface StudentInput {
   roll_no: string;
   dob: string;
   photo: string | null;
+  submitted_by: SubmittedBy;
 }
+
+// mirrors models/student.py::ClassSummary
+export interface ClassSummary {
+  class_name: string;
+  count: number;
+}
+
+export const SUBMITTED_BY_LABEL: Record<SubmittedBy, string> = {
+  student: "Student",
+  teacher: "Teacher",
+  parent: "Parent",
+};

@@ -1,30 +1,39 @@
 import { useState } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Building2, ExternalLink, Pencil, Printer, Trash2 } from "lucide-react";
+import { ArrowLeft, Building2, Eye, FileDown, Loader2, Pencil, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { AdminNavbar } from "@/components/AdminNavbar";
 import { CopyLinkBar } from "@/components/CopyLinkBar";
-import { PrintPortal } from "@/components/id-card/PrintPortal";
-import { formatDate, initials } from "@/components/id-card/IDCard";
+import { PdfExportPanel } from "@/components/admin/PdfExportPanel";
 import { SchoolFormModal } from "@/components/admin/SchoolFormModal";
-import { Badge } from "@/components/ui/badge";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { SizedIDCard, formatDate, initials } from "@/components/id-card/IDCard";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { ApiError, apiDelete, apiGet } from "@/lib/api";
-import type { School, Student } from "@/lib/types";
+import { ApiError, apiDelete, apiDownload, apiGet } from "@/lib/api";
+import { SUBMITTED_BY_LABEL, type ClassSummary, type School, type Student } from "@/lib/types";
+
+const ALL = "__all__";
 
 export default function SchoolDetail() {
   const { id = "" } = useParams();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [editOpen, setEditOpen] = useState(false);
-  const [printStudent, setPrintStudent] = useState<Student | null>(null);
+  const [classFilter, setClassFilter] = useState(ALL);
+  const [previewStudent, setPreviewStudent] = useState<Student | null>(null);
+  const [downloadingId, setDownloadingId] = useState<string | null>(null);
 
   const schoolQuery = useQuery({
     queryKey: ["school", id],
     queryFn: () => apiGet<School>(`/schools/${id}`),
+    retry: false,
+  });
+  const classesQuery = useQuery({
+    queryKey: ["classes", id],
+    queryFn: () => apiGet<ClassSummary[]>(`/schools/${id}/classes`),
     retry: false,
   });
   const studentsQuery = useQuery({
@@ -33,12 +42,17 @@ export default function SchoolDetail() {
     retry: false,
   });
 
+  const invalidateRoster = () => {
+    queryClient.invalidateQueries({ queryKey: ["students", id] });
+    queryClient.invalidateQueries({ queryKey: ["classes", id] });
+    queryClient.invalidateQueries({ queryKey: ["school", id] });
+    queryClient.invalidateQueries({ queryKey: ["schools"] });
+  };
+
   const deleteStudent = useMutation({
-    mutationFn: (studentId: string) =>
-      apiDelete<{ ok: boolean }>(`/schools/${id}/students/${studentId}`),
+    mutationFn: (studentId: string) => apiDelete<{ ok: boolean }>(`/schools/${id}/students/${studentId}`),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["students", id] });
-      queryClient.invalidateQueries({ queryKey: ["schools"] });
+      invalidateRoster();
       toast.success("Student entry deleted");
     },
     onError: () => toast.error("Could not delete the entry"),
@@ -59,17 +73,26 @@ export default function SchoolDetail() {
   }
 
   const school = schoolQuery.data;
-  const students = studentsQuery.data ?? [];
+  const classes = classesQuery.data ?? [];
+  const allStudents = studentsQuery.data ?? [];
+  const students = classFilter === ALL ? allStudents : allStudents.filter((s) => s.class_name === classFilter);
+
+  const downloadOne = async (s: Student) => {
+    setDownloadingId(s.id);
+    try {
+      await apiDownload(`/schools/${id}/pdf?student_id=${encodeURIComponent(s.id)}`, "id-card.pdf");
+    } catch {
+      toast.error("Could not generate the PDF");
+    } finally {
+      setDownloadingId(null);
+    }
+  };
 
   return (
-    <div className="min-h-svh bg-slate-50">
+    <div className="min-h-svh bg-[#f6f5f1]">
       <AdminNavbar />
-      <main className="mx-auto max-w-6xl px-4 py-8">
-        <Link
-          to="/admin"
-          className="inline-flex items-center gap-1 text-sm text-blue-900 hover:underline"
-          data-testid="back-to-schools-link"
-        >
+      <main className="mx-auto max-w-7xl px-4 py-8">
+        <Link to="/admin" className="inline-flex items-center gap-1 text-sm font-semibold text-slate-700 hover:text-amber-700" data-testid="back-to-schools-link">
           <ArrowLeft className="size-4" /> All schools
         </Link>
 
@@ -87,85 +110,102 @@ export default function SchoolDetail() {
           </p>
         ) : (
           <>
-            <Card className="mt-4">
-              <CardContent className="flex flex-wrap items-start gap-4">
-                {school.logo ? (
-                  <img src={school.logo} alt="" className="size-14 rounded-lg border object-cover" />
-                ) : (
-                  <div className="flex size-14 items-center justify-center rounded-lg bg-blue-900 text-white">
-                    <Building2 className="size-6" />
+            <Card className="mt-4 overflow-hidden py-0">
+              <div className="h-2" style={{ backgroundColor: school.card_color }} aria-hidden="true" />
+              <CardContent className="grid gap-6 py-6 lg:grid-cols-[1fr_auto]">
+                <div className="flex flex-wrap items-start gap-4">
+                  {school.logo ? (
+                    <img src={school.logo} alt="" className="size-16 rounded-lg border bg-white object-cover" />
+                  ) : (
+                    <div className="flex size-16 items-center justify-center rounded-lg text-white" style={{ backgroundColor: school.card_color }}>
+                      <Building2 className="size-7" />
+                    </div>
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <h1 className="font-display text-4xl font-bold tracking-tight text-slate-900" data-testid="school-detail-name">
+                      {school.name}
+                    </h1>
+                    <p className="text-sm text-slate-500">{school.address || "No address added"}</p>
+                    <p className="mt-1 flex flex-wrap gap-3 text-xs text-slate-500">
+                      {school.phone && <span data-testid="school-detail-phone">{school.phone}</span>}
+                      {school.email && <span data-testid="school-detail-email">{school.email}</span>}
+                      <span className="capitalize" data-testid="school-detail-orientation">{school.orientation} card</span>
+                      {school.principal_name && <span data-testid="school-detail-principal">Principal: {school.principal_name}</span>}
+                    </p>
+                    <div className="mt-4 max-w-xl">
+                      <CopyLinkBar code={school.link_code} testIdPrefix="copy-fill-link" />
+                    </div>
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      <Button variant="outline" size="sm" onClick={() => setEditOpen(true)} data-testid="edit-school-button">
+                        <Pencil className="size-4" /> Edit details & design
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="text-red-600 hover:text-red-700"
+                        onClick={() => {
+                          if (window.confirm(`Delete ${school.name} and all its student entries?`)) deleteSchool.mutate();
+                        }}
+                        data-testid="delete-school-button"
+                      >
+                        <Trash2 className="size-4" /> Delete school
+                      </Button>
+                    </div>
                   </div>
-                )}
-                <div className="min-w-0">
-                  <h1
-                    className="font-heading text-2xl font-extrabold tracking-tight text-slate-900"
-                    data-testid="school-detail-name"
-                  >
-                    {school.name}
-                  </h1>
-                  <p className="text-sm text-slate-500">{school.address || "No address added"}</p>
-                  <p className="mt-1 flex flex-wrap gap-3 text-xs text-slate-500">
-                    {school.phone && <span data-testid="school-detail-phone">{school.phone}</span>}
-                    {school.email && <span data-testid="school-detail-email">{school.email}</span>}
-                  </p>
                 </div>
-                <div className="ml-auto flex gap-2">
-                  <Button variant="outline" size="sm" onClick={() => setEditOpen(true)} data-testid="edit-school-button">
-                    <Pencil className="size-4" /> Edit
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="text-red-600 hover:text-red-700"
-                    onClick={() => {
-                      if (window.confirm(`Delete ${school.name} and all its student entries?`)) deleteSchool.mutate();
-                    }}
-                    data-testid="delete-school-button"
-                  >
-                    <Trash2 className="size-4" /> Delete
-                  </Button>
+                <div className="rounded-xl bg-gradient-to-br from-slate-100 to-slate-50 p-4">
+                  <SizedIDCard
+                    school={school}
+                    student={{ name: "Student Name", class_name: "8 · A", roll_no: "001", dob: "2012-04-01", photo: null }}
+                    testId="school-design-preview"
+                  />
                 </div>
               </CardContent>
             </Card>
 
-            <Card className="mt-4">
+            <Card className="mt-6 border-amber-600/30">
               <CardHeader>
-                <CardTitle className="font-heading">Student fill link</CardTitle>
-                <CardDescription>
-                  Anyone with this link can submit student details and print ID cards — no login needed.
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                <CopyLinkBar code={school.link_code} testIdPrefix="copy-fill-link" />
-                <a
-                  href={`/fill/${school.link_code}`}
-                  target="_blank"
-                  rel="noreferrer"
-                  data-testid="open-fill-page-link"
-                  className={buttonVariants({ variant: "outline", size: "sm" })}
-                >
-                  <ExternalLink className="size-4" /> Open fill page
-                </a>
-              </CardContent>
-            </Card>
-
-            <Card className="mt-4">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2 font-heading">
-                  Students{" "}
-                  <Badge variant="secondary" data-testid="students-count-badge">
-                    {students.length}
-                  </Badge>
+                <CardTitle className="flex items-center gap-2 font-display text-xl">
+                  <FileDown className="size-5 text-amber-700" /> Generate A4 PDF
                 </CardTitle>
-                <CardDescription>Entries submitted through the fill link.</CardDescription>
+                <CardDescription>Standard ID-card size, packed on A4 — extra pages are added automatically.</CardDescription>
               </CardHeader>
               <CardContent>
+                <PdfExportPanel schools={[school]} fixedSchoolId={school.id} />
+              </CardContent>
+            </Card>
+
+            <Card className="mt-6">
+              <CardHeader>
+                <CardTitle className="font-display text-xl">Class-wise students</CardTitle>
+                <CardDescription>Entries submitted by students, teachers and parents through the fill link.</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="flex flex-wrap gap-2" data-testid="class-filter-chips">
+                  {[{ class_name: ALL, count: allStudents.length }, ...classes].map((c) => (
+                    <button
+                      key={c.class_name}
+                      type="button"
+                      onClick={() => setClassFilter(c.class_name)}
+                      data-testid={`class-chip-${c.class_name === ALL ? "all" : c.class_name.replace(/[^a-zA-Z0-9]+/g, "-")}`}
+                      className={`rounded-full border px-3 py-1 text-xs font-semibold transition-colors duration-150 ${
+                        classFilter === c.class_name
+                          ? "border-slate-950 bg-slate-950 text-white"
+                          : "border-slate-200 bg-white text-slate-700 hover:border-slate-400"
+                      }`}
+                    >
+                      {c.class_name === ALL ? "All classes" : `Class ${c.class_name}`}
+                      <span className={`ml-1.5 ${classFilter === c.class_name ? "text-amber-400" : "text-slate-400"}`}>{c.count}</span>
+                    </button>
+                  ))}
+                </div>
+
                 {studentsQuery.isLoading ? (
                   <p className="text-sm text-slate-500" data-testid="students-loading-state">
                     Loading students…
                   </p>
                 ) : students.length === 0 ? (
-                  <p className="text-sm text-slate-500" data-testid="students-empty-state">
+                  <p className="py-8 text-center text-sm text-slate-500" data-testid="students-empty-state">
                     No students yet — share the fill link to collect entries.
                   </p>
                 ) : (
@@ -176,8 +216,8 @@ export default function SchoolDetail() {
                         <TableHead>Class</TableHead>
                         <TableHead>Roll no</TableHead>
                         <TableHead>Date of birth</TableHead>
-                        <TableHead>Submitted</TableHead>
-                        <TableHead className="text-right">Actions</TableHead>
+                        <TableHead>Submitted by</TableHead>
+                        <TableHead className="text-right">Card</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -188,7 +228,7 @@ export default function SchoolDetail() {
                               {s.photo ? (
                                 <img src={s.photo} alt="" className="size-9 rounded-full border object-cover" />
                               ) : (
-                                <div className="flex size-9 items-center justify-center rounded-full bg-blue-50 text-xs font-bold text-blue-900">
+                                <div className="flex size-9 items-center justify-center rounded-full bg-slate-100 text-xs font-bold text-slate-700">
                                   {initials(s.name)}
                                 </div>
                               )}
@@ -198,19 +238,18 @@ export default function SchoolDetail() {
                           <TableCell>{s.class_name}</TableCell>
                           <TableCell>{s.roll_no}</TableCell>
                           <TableCell>{formatDate(s.dob)}</TableCell>
-                          <TableCell className="text-slate-500">
-                            {new Date(s.created_at).toLocaleDateString()}
+                          <TableCell>
+                            <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-800">
+                              {SUBMITTED_BY_LABEL[s.submitted_by] ?? "Student"}
+                            </span>
                           </TableCell>
                           <TableCell className="text-right">
                             <div className="flex justify-end gap-1">
-                              <Button
-                                size="icon-sm"
-                                variant="ghost"
-                                onClick={() => setPrintStudent(s)}
-                                data-testid={`print-id-card-btn-${s.id}`}
-                                aria-label={`Print ID card for ${s.name}`}
-                              >
-                                <Printer className="size-4" />
+                              <Button size="icon-sm" variant="ghost" onClick={() => setPreviewStudent(s)} data-testid={`preview-card-btn-${s.id}`} aria-label={`Preview ID card for ${s.name}`}>
+                                <Eye className="size-4" />
+                              </Button>
+                              <Button size="icon-sm" variant="ghost" onClick={() => downloadOne(s)} disabled={downloadingId === s.id} data-testid={`download-card-btn-${s.id}`} aria-label={`Download ID card PDF for ${s.name}`}>
+                                {downloadingId === s.id ? <Loader2 className="size-4 animate-spin" /> : <FileDown className="size-4" />}
                               </Button>
                               <Button
                                 size="icon-sm"
@@ -236,8 +275,26 @@ export default function SchoolDetail() {
           </>
         )}
       </main>
+
       {school && <SchoolFormModal open={editOpen} onOpenChange={setEditOpen} school={school} />}
-      {school && <PrintPortal school={school} student={printStudent} onDone={() => setPrintStudent(null)} />}
+      <Dialog open={previewStudent !== null} onOpenChange={(open) => !open && setPreviewStudent(null)}>
+        <DialogContent className="sm:max-w-lg" data-testid="card-preview-dialog">
+          <DialogHeader>
+            <DialogTitle className="font-display text-2xl">{previewStudent?.name}</DialogTitle>
+            <DialogDescription>ID card preview — exactly as it prints.</DialogDescription>
+          </DialogHeader>
+          {school && previewStudent && (
+            <div className="rounded-xl bg-slate-100 p-6">
+              <SizedIDCard school={school} student={previewStudent} />
+            </div>
+          )}
+          {previewStudent && (
+            <Button onClick={() => downloadOne(previewStudent)} disabled={downloadingId !== null} data-testid="preview-download-pdf-button">
+              <FileDown className="size-4" /> Download PDF
+            </Button>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

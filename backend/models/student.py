@@ -13,6 +13,7 @@ class StudentCreate(BaseModel):
     roll_no: str = Field(min_length=1)
     dob: str = Field(min_length=1, pattern=r"^\d{4}-\d{2}-\d{2}$")
     photo: str | None = Field(default=None, max_length=3_000_000)
+    submitted_by: str = Field(default="student", pattern=r"^(student|teacher|parent)$")
 
 
 class Student(BaseModel):
@@ -23,4 +24,10 @@ class Student(BaseModel):
     roll_no: str
     dob: str
     photo: str | None = None
+    submitted_by: str = "student"
     created_at: datetime = Field(default_factory=utcnow)
+
+
+class ClassSummary(BaseModel):
+    class_name: str
+    count: int

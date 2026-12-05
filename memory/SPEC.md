@@ -1,45 +1,36 @@
-# ScholarPass — School ID Card Generation (MVP spec)
+# RC Creations — School ID Card Studio (spec)
 
-## What it is
-Admin login → add school information → generate a shareable fill link → school staff open
-the link, submit student details with a live ID-card preview → print / save as PDF through
-the browser print dialog. Demo build.
+Owner firm / brand: **RC Creations** (landing page, navbar, login, PDF author/header).
 
-## Roles & auth
-- Single seeded demo admin: **admin / admin123** (env override `ADMIN_USERNAME`/`ADMIN_PASSWORD`;
-  ensured idempotently at app startup and in `seed.py`).
-- Session: httpOnly cookie `scholarpass_session`, Mongo `sessions` collection, 7-day TTL.
-  Login `POST /api/auth/login` → cookie; `GET /api/auth/me`; `POST /api/auth/logout`.
-- Fill-link pages are public: the unguessable `link_code` IS the credential.
+## Flow
+Admin login → create school with card design (header colour, school details, landscape/portrait,
+principal name + signature upload) → fill link generated → students / teachers / parents open
+`/fill/:code`, pick "submitting as", enter details with live card preview, submit, download their
+card PDF → admin views class-wise roster and generates A4 PDFs (school-wide or per class or per student).
 
-## Data model (Mongo, DB_NAME=app)
-- `admins`: id, username (unique), password_hash (pbkdf2), created_at
-- `sessions`: token (unique), admin_id, created_at (TTL 7d)
-- `schools`: id, name, address, phone, email, logo (data URL or null), link_code (unique), created_at
-- `students`: id, school_id, name, class_name, roll_no, dob (ISO string), photo (data URL or remote URL or null), created_at
+## Auth
+- Single seeded admin **admin / admin123** (env `ADMIN_USERNAME`/`ADMIN_PASSWORD`), httpOnly cookie
+  `scholarpass_session`, Mongo `sessions` (7-day TTL). Fill pages are public; link_code is the credential.
 
-## API (all under /api, mounted on api_router)
-- auth: `POST /auth/login`, `POST /auth/logout`, `GET /auth/me`
-- admin (401 without session cookie): `GET|POST /schools`, `GET|PUT|DELETE /schools/{id}`,
-  `GET /schools/{id}/students`, `DELETE /schools/{id}/students/{student_id}`
-- public (via link_code): `GET /public/schools/{code}`, `GET|POST /public/schools/{code}/students`
-  (422 on bad dob / empty required fields, 404 on unknown code)
+## Data model
+- `schools`: id, name, address, phone, email, logo (png data URL|null), card_color (#hex),
+  orientation (landscape|portrait), principal_name, principal_signature (png data URL|null), link_code, created_at
+- `students`: id, school_id, name, class_name, roll_no, dob (YYYY-MM-DD), photo (data URL|remote URL|null),
+  submitted_by (student|teacher|parent), created_at
 
-## Frontend routes
-- `/` — landing (admin login entry + "have a fill code?" open box)
-- `/admin/login` — login (demo credentials one-click button)
-- `/admin` — dashboard: schools + student counts, add/edit/delete school, copy fill link
-- `/admin/schools/:id` — school detail: share link bar, student roster table, per-student print
-- `/fill/:code` — public: student form + live CR80 card preview + submit + submitted roster + print
+## API (/api, api_router)
+- auth: POST /auth/login, POST /auth/logout, GET /auth/me
+- admin (401 w/o cookie): GET|POST /schools, GET|PUT|DELETE /schools/{id}, GET /schools/{id}/classes
+  (ClassSummary[]), GET /schools/{id}/students[?class_name], DELETE /schools/{id}/students/{sid},
+  GET /schools/{id}/pdf[?class_name|student_id] → application/pdf
+- public: GET /public/schools/{code}, GET|POST /public/schools/{code}/students,
+  GET /public/schools/{code}/students/{sid}/pdf
 
-## Print / PDF (user chose browser print dialog)
-`PrintPortal` renders the card into `#print-root` (invisible on screen); `@media print` rules in
-`index.css` hide the app and show only `#printable-id-card` (print-color-adjust: exact). Buttons
-fire `window.print()` — the user picks "Save as PDF" in the dialog. No server-side PDF.
+## PDF (backend/lib/idcard_pdf.py, reportlab)
+A4 portrait, CR80 card size: landscape 85.6×53.98mm → 2×5=10/page; portrait 53.98×85.6mm → 3×3=9/page;
+extra pages auto. Remote photos fetched with httpx (lib/pdf_response.py). Frontend `IDCard.tsx` mirrors the layout.
 
-## Seed facts
-- Schools: **St. Xavier's Model High School** (fill code `HZo3qEzI`, 4 students) and
-  **Delhi Public Academy** (fill code `o7Pqn9D0`, 3 students).
-- Seed script: `cd /app/backend && python seed.py` (idempotent; safe to re-run).
-- Seeded student photos are remote Unsplash/Pexels URLs; user-uploaded photos are base64 data URLs
-  compressed client-side in `src/lib/image.ts`.
+## Seed (`cd /app/backend && python seed.py`, idempotent; upgrades existing docs)
+- St. Xavier's Model High School — fill code `HZo3qEzI`, navy, landscape, Fr. Anton Rodrigues
+- Delhi Public Academy — fill code `o7Pqn9D0`, teal, portrait, Mrs. Sunita Sharma
+- (user-created) Shri ram Vidayalaya — 0 students

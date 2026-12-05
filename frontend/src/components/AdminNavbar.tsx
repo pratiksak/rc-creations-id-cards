@@ -1,7 +1,7 @@
 import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { GraduationCap, LogOut } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { LogOut } from "lucide-react";
+import { BrandMark } from "@/components/BrandMark";
 import { Button } from "@/components/ui/button";
 import { apiGet } from "@/lib/api";
 import { endSession } from "@/lib/session";
@@ -22,27 +22,22 @@ export function AdminNavbar() {
   };
 
   return (
-    <header className="sticky top-0 z-20 border-b border-blue-950/40 bg-blue-900 text-white">
-      <div className="mx-auto flex h-14 max-w-6xl items-center gap-3 px-4">
-        <div className="flex items-center gap-2">
-          <div className="flex size-8 items-center justify-center rounded-md bg-amber-600">
-            <GraduationCap className="size-5" />
-          </div>
-          <span className="font-heading text-lg font-extrabold tracking-tight">ScholarPass</span>
-        </div>
-        <Badge variant="outline" className="ml-2 hidden border-white/30 text-blue-100 sm:inline-flex">
+    <header className="sticky top-0 z-20 border-b border-amber-600/40 bg-slate-950/95 text-white backdrop-blur">
+      <div className="mx-auto flex h-16 max-w-7xl items-center gap-3 px-4">
+        <BrandMark />
+        <span className="ml-3 hidden rounded-full border border-white/15 px-3 py-0.5 text-[11px] font-semibold tracking-wider text-slate-300 uppercase md:inline">
           Admin console
-        </Badge>
-        <div className="ml-auto flex items-center gap-2">
+        </span>
+        <div className="ml-auto flex items-center gap-3">
           {data && (
-            <span className="hidden text-sm text-blue-200 sm:block" data-testid="admin-username-label">
-              {data.username}
+            <span className="hidden text-sm text-slate-300 sm:block" data-testid="admin-username-label">
+              Signed in as <span className="font-semibold text-white">{data.username}</span>
             </span>
           )}
           <Button
             size="sm"
             variant="ghost"
-            className="text-white hover:bg-white/10 hover:text-white"
+            className="text-white transition-colors hover:bg-white/10 hover:text-white"
             data-testid="logout-button"
             onClick={handleLogout}
           >
@@ -50,6 +45,7 @@ export function AdminNavbar() {
           </Button>
         </div>
       </div>
+      <div className="h-[2px] bg-gradient-to-r from-amber-700 via-amber-400 to-amber-700" aria-hidden="true" />
     </header>
   );
 }
