@@ -185,7 +185,7 @@ export default function AdminDashboard() {
                       }}
                       data-testid={`edit-school-btn-${s.link_code}`}
                     >
-                      <Pencil className="size-4" /> Edit design
+                      <Pencil className="size-4" /> Edit school
                     </Button>
                     <Button
                       variant="ghost"

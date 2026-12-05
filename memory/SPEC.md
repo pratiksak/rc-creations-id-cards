@@ -14,14 +14,17 @@ card PDF → admin views class-wise roster and generates A4 PDFs (school-wide or
 
 ## Data model
 - `schools`: id, name, address, phone, email, logo (png data URL|null), card_color (#hex),
-  orientation (landscape|portrait), principal_name, principal_signature (png data URL|null), link_code, created_at
+  orientation (landscape|portrait), principal_name, principal_signature (png data URL|null), body_color, label_color,
+  value_color (#hex — details-area background, field-name colour, field-value colour), link_code, created_at
 - `students`: id, school_id, name, class_name, roll_no, dob (YYYY-MM-DD), photo (data URL|remote URL|null),
-  submitted_by (student|teacher|parent), created_at
+  submitted_by (student|teacher|parent), contact_no, address, blood_group (optional; ''/A+/A-/B+/B-/AB+/AB-/O+/O-), created_at
+- Card rule: empty optional fields are NOT drawn on the card (screen or PDF). No barcode. Logo top-left in both
+  orientations; school name and address wrap to max 2 lines each.
 
 ## API (/api, api_router)
 - auth: POST /auth/login, POST /auth/logout, GET /auth/me
 - admin (401 w/o cookie): GET|POST /schools, GET|PUT|DELETE /schools/{id}, GET /schools/{id}/classes
-  (ClassSummary[]), GET /schools/{id}/students[?class_name], DELETE /schools/{id}/students/{sid},
+  (ClassSummary[]), GET /schools/{id}/students[?class_name], PUT|DELETE /schools/{id}/students/{sid} (admin edit uses StudentCreate body),
   GET /schools/{id}/pdf[?class_name|student_id] → application/pdf
 - public: GET /public/schools/{code}, GET|POST /public/schools/{code}/students,
   GET /public/schools/{code}/students/{sid}/pdf

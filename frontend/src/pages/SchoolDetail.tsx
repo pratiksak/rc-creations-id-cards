@@ -1,13 +1,14 @@
 import { useState } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Building2, Eye, FileDown, Loader2, Pencil, Trash2 } from "lucide-react";
+import { ArrowLeft, Building2, Eye, FileDown, Loader2, Pencil, Trash2, UserPen } from "lucide-react";
 import { toast } from "sonner";
 import { AdminNavbar } from "@/components/AdminNavbar";
 import { CopyLinkBar } from "@/components/CopyLinkBar";
 import { PdfExportPanel } from "@/components/admin/PdfExportPanel";
 import { SchoolFormModal } from "@/components/admin/SchoolFormModal";
-import { SizedIDCard, formatDate, initials } from "@/components/id-card/IDCard";
+import { StudentEditDialog } from "@/components/admin/StudentEditDialog";
+import { SAMPLE_STUDENT, SizedIDCard, formatDate, initials } from "@/components/id-card/IDCard";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -24,6 +25,7 @@ export default function SchoolDetail() {
   const [editOpen, setEditOpen] = useState(false);
   const [classFilter, setClassFilter] = useState(ALL);
   const [previewStudent, setPreviewStudent] = useState<Student | null>(null);
+  const [editStudent, setEditStudent] = useState<Student | null>(null);
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
 
   const schoolQuery = useQuery({
@@ -156,7 +158,7 @@ export default function SchoolDetail() {
                 <div className="rounded-xl bg-gradient-to-br from-slate-100 to-slate-50 p-4">
                   <SizedIDCard
                     school={school}
-                    student={{ name: "Student Name", class_name: "8 · A", roll_no: "001", dob: "2012-04-01", photo: null }}
+                    student={SAMPLE_STUDENT}
                     testId="school-design-preview"
                   />
                 </div>
@@ -216,6 +218,8 @@ export default function SchoolDetail() {
                         <TableHead>Class</TableHead>
                         <TableHead>Roll no</TableHead>
                         <TableHead>Date of birth</TableHead>
+                        <TableHead>Contact</TableHead>
+                        <TableHead>Blood</TableHead>
                         <TableHead>Submitted by</TableHead>
                         <TableHead className="text-right">Card</TableHead>
                       </TableRow>
@@ -238,6 +242,8 @@ export default function SchoolDetail() {
                           <TableCell>{s.class_name}</TableCell>
                           <TableCell>{s.roll_no}</TableCell>
                           <TableCell>{formatDate(s.dob)}</TableCell>
+                          <TableCell className="text-slate-600">{s.contact_no || "—"}</TableCell>
+                          <TableCell className="text-slate-600">{s.blood_group || "—"}</TableCell>
                           <TableCell>
                             <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-800">
                               {SUBMITTED_BY_LABEL[s.submitted_by] ?? "Student"}
@@ -245,6 +251,9 @@ export default function SchoolDetail() {
                           </TableCell>
                           <TableCell className="text-right">
                             <div className="flex justify-end gap-1">
+                              <Button size="icon-sm" variant="ghost" onClick={() => setEditStudent(s)} data-testid={`edit-student-btn-${s.id}`} aria-label={`Edit ${s.name}'s details`}>
+                                <UserPen className="size-4" />
+                              </Button>
                               <Button size="icon-sm" variant="ghost" onClick={() => setPreviewStudent(s)} data-testid={`preview-card-btn-${s.id}`} aria-label={`Preview ID card for ${s.name}`}>
                                 <Eye className="size-4" />
                               </Button>
@@ -277,6 +286,7 @@ export default function SchoolDetail() {
       </main>
 
       {school && <SchoolFormModal open={editOpen} onOpenChange={setEditOpen} school={school} />}
+      {school && <StudentEditDialog school={school} student={editStudent} onClose={() => setEditStudent(null)} />}
       <Dialog open={previewStudent !== null} onOpenChange={(open) => !open && setPreviewStudent(null)}>
         <DialogContent className="sm:max-w-lg" data-testid="card-preview-dialog">
           <DialogHeader>
@@ -289,9 +299,21 @@ export default function SchoolDetail() {
             </div>
           )}
           {previewStudent && (
+            <div className="grid gap-2 sm:grid-cols-2">
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setEditStudent(previewStudent);
+                  setPreviewStudent(null);
+                }}
+                data-testid="preview-edit-student-button"
+              >
+                <UserPen className="size-4" /> Edit details
+              </Button>
             <Button onClick={() => downloadOne(previewStudent)} disabled={downloadingId !== null} data-testid="preview-download-pdf-button">
               <FileDown className="size-4" /> Download PDF
             </Button>
+            </div>
           )}
         </DialogContent>
       </Dialog>

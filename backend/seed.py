@@ -6,6 +6,15 @@ Run: cd /app/backend && python seed.py
 import asyncio
 import secrets
 
+# Optional card fields for the demo students (filled only where still empty).
+EXTRAS = {
+    "Ananya Sharma": {"contact_no": "+91 98200 11223", "blood_group": "B+", "address": "Flat 4B, Sea Breeze Apts, Bandra West, Mumbai"},
+    "Kabir Verma": {"contact_no": "+91 98190 44556", "blood_group": "O+", "address": ""},
+    "Meera Iyer": {"contact_no": "", "blood_group": "A+", "address": "22 Pali Hill, Mumbai"},
+    "Zoya Khan": {"contact_no": "+91 99110 77889", "blood_group": "AB+", "address": "18 Civil Lines, New Delhi 110054"},
+    "Rohan Gupta": {"contact_no": "+91 98111 22334", "blood_group": "", "address": ""},
+}
+
 from lib.db import db, ensure_indexes
 from models.school import School
 from models.student import Student
@@ -79,6 +88,14 @@ async def seed() -> None:
         for s in entry["students"]:
             await db.students.insert_one(Student(school_id=school.id, **s).model_dump())
         print(f"seeded {school.name}: fill code {school.link_code}")
+    await seed_extras()
+
+
+async def seed_extras() -> None:
+    for name, extra in EXTRAS.items():
+        await db.students.update_many(
+            {"name": name, "contact_no": {"$exists": False}}, {"$set": extra}
+        )
 
 
 if __name__ == "__main__":

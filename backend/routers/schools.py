@@ -9,7 +9,7 @@ from lib.db import db
 from lib.pdf_response import pdf_response
 from models.base import aware
 from models.school import School, SchoolCreate
-from models.student import ClassSummary, Student
+from models.student import ClassSummary, Student, StudentCreate
 from routers.auth import require_admin
 
 router = APIRouter(prefix="/schools", dependencies=[Depends(require_admin)])
@@ -103,6 +103,17 @@ async def school_students(school_id: str, class_name: str | None = None) -> list
         .to_list(2000)
     )
     return [_student(d) for d in docs]
+
+
+@router.put("/{school_id}/students/{student_id}", response_model=Student)
+async def update_student(school_id: str, student_id: str, body: StudentCreate) -> Student:
+    await _school_or_404(school_id)
+    result = await db.students.update_one(
+        {"id": student_id, "school_id": school_id}, {"$set": body.model_dump()}
+    )
+    if result.matched_count == 0:
+        raise HTTPException(status_code=404, detail="Student not found")
+    return _student(await db.students.find_one({"id": student_id, "school_id": school_id}))
 
 
 @router.delete("/{school_id}/students/{student_id}")

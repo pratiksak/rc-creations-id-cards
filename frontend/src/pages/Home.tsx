@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { motion } from "motion/react";
-import { ArrowRight, Building2, FileDown, Palette, Share2 } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { toast } from "sonner";
 import { BrandMark } from "@/components/BrandMark";
 import { IDCard } from "@/components/id-card/IDCard";
@@ -16,14 +16,28 @@ const DEMO_LANDSCAPE = {
   orientation: "landscape" as const,
   principal_name: "Dr. Meenakshi Rao",
   principal_signature: null,
+  body_color: "#ffffff",
+  label_color: "#475569",
+  value_color: "#0f172a",
 };
-const DEMO_PORTRAIT = { ...DEMO_LANDSCAPE, name: "Royal Heritage Academy", card_color: "#7f1d1d", orientation: "portrait" as const };
+const DEMO_PORTRAIT = {
+  ...DEMO_LANDSCAPE,
+  name: "Royal Heritage Academy",
+  card_color: "#7f1d1d",
+  orientation: "portrait" as const,
+  body_color: "#fffbeb",
+  label_color: "#b45309",
+  value_color: "#7f1d1d",
+};
 const STUDENT_A = {
   name: "Ananya Sharma",
   class_name: "10 · A",
   roll_no: "22B451",
   dob: "2010-06-15",
   photo: "https://images.unsplash.com/photo-1578933301026-3e5e901126dc?crop=entropy&cs=srgb&fm=jpg&q=85&w=400",
+  contact_no: "+91 98200 11223",
+  address: "Flat 4B, Sea Breeze Apts, Bandra West",
+  blood_group: "B+",
 };
 const STUDENT_B = {
   name: "Kabir Verma",
@@ -31,14 +45,10 @@ const STUDENT_B = {
   roll_no: "24C112",
   dob: "2012-11-02",
   photo: "https://images.unsplash.com/photo-1610533289180-9d90161eba40?crop=entropy&cs=srgb&fm=jpg&q=85&w=400",
+  contact_no: "+91 98190 44556",
+  address: "",
+  blood_group: "O+",
 };
-
-const STEPS = [
-  { icon: Building2, title: "Register the school", text: "Name, logo, principal and signature" },
-  { icon: Palette, title: "Design the card", text: "Header colour, landscape or portrait" },
-  { icon: Share2, title: "Share one link", text: "Students, teachers or parents submit details" },
-  { icon: FileDown, title: "Print-ready PDFs", text: "School- or class-wise, standard size on A4" },
-];
 
 export default function Home() {
   const navigate = useNavigate();
@@ -81,27 +91,6 @@ export default function Home() {
             Distinguished school ID cards,
             <span className="block text-amber-400 italic">crafted from a single link.</span>
           </h1>
-          <p className="mt-6 max-w-lg text-base leading-relaxed text-slate-300">
-            RC Creations designs each school's card — colour, layout and principal's signature — then shares one secure
-            link. Families and staff submit details with a live preview, and the office receives print-ready A4 sheets.
-          </p>
-
-          <div className="mt-8 grid max-w-xl gap-3 sm:grid-cols-2">
-            {STEPS.map(({ icon: Icon, title, text }, i) => (
-              <div key={title} className="flex gap-3 rounded-xl border border-white/10 bg-white/[0.04] p-3 backdrop-blur">
-                <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-amber-600/15 text-amber-400">
-                  <Icon className="size-4" />
-                </span>
-                <div>
-                  <p className="text-sm font-semibold">
-                    <span className="mr-1 text-amber-500">0{i + 1}</span> {title}
-                  </p>
-                  <p className="text-xs text-slate-400">{text}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-
           <div className="mt-8 flex flex-wrap items-center gap-3">
             <Link to="/admin" data-testid="admin-login-link" className={buttonVariants({ size: "lg", className: "bg-amber-600 hover:bg-amber-700" })}>
               Admin login <ArrowRight className="size-4" />

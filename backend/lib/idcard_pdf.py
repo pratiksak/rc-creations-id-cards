@@ -4,8 +4,10 @@ Layout: A4 portrait, 6mm outer margin, 3mm gap between cards.
 - Landscape cards (85.6 x 53.98 mm): 2 x 5 = 10 per page
 - Portrait cards (53.98 x 85.6 mm): 3 x 3 = 9 per page
 
-Photos/logo/signature arrive as data URLs (decoded here) or remote URLs (fetched
-by the caller and passed as raw bytes in the `photos` map, keyed by URL).
+Both orientations: coloured header with the logo top-left and the school name /
+address wrapping to a second line; details area in the school's body colour with
+label/value colours; optional fields (contact, blood group, address) are skipped
+when empty; principal signature bottom-right. Mirrors frontend IDCard.tsx.
 """
 
 import base64
@@ -16,21 +18,20 @@ from PIL import Image as PILImage
 from reportlab.lib.colors import HexColor, white
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.units import mm
-from reportlab.lib.utils import ImageReader
+from reportlab.lib.utils import ImageReader, simpleSplit
+from reportlab.pdfbase.pdfmetrics import stringWidth
 from reportlab.pdfgen import canvas
 
 GOLD = HexColor("#D97706")
-INK = HexColor("#0F172A")
 MUTED = HexColor("#475569")
 LINE = HexColor("#E2E8F0")
-BADGE_BG = HexColor("#EFF6FF")
-BADGE_LINE = HexColor("#BFDBFE")
-FOOTER_BG = HexColor("#F8FAFC")
+BADGE_BG = HexColor("#FFFFFF")
 
 CARD_L_W, CARD_L_H = 85.6 * mm, 53.98 * mm  # CR80 landscape
 CARD_P_W, CARD_P_H = 53.98 * mm, 85.6 * mm  # CR80 portrait
 MARGIN = 6 * mm
 GAP = 3 * mm
+HEADER_H = 15 * mm
 
 
 def _decode(source: str | bytes | None) -> bytes | None:
@@ -46,10 +47,26 @@ def _decode(source: str | bytes | None) -> bytes | None:
     return None
 
 
+def _flatten(src: bytes) -> PILImage.Image:
+    img = PILImage.open(io.BytesIO(src))
+    if img.mode in ("RGBA", "LA", "P"):
+        img = img.convert("RGBA")
+        bg = PILImage.new("RGB", img.size, (255, 255, 255))
+        bg.paste(img, mask=img.split()[-1])
+        return bg
+    return img.convert("RGB")
+
+
+def _jpeg(img: PILImage.Image) -> ImageReader:
+    out = io.BytesIO()
+    img.save(out, "JPEG", quality=88)
+    return ImageReader(io.BytesIO(out.getvalue()))
+
+
 def _fill_reader(src: bytes, box_w: float, box_h: float) -> ImageReader | None:
     """Centre-crop to the box aspect so photos and logos never distort."""
     try:
-        img = PILImage.open(io.BytesIO(src)).convert("RGB")
+        img = _flatten(src)
         target = box_w / box_h
         w, h = img.size
         if w / h > target:
@@ -59,22 +76,24 @@ def _fill_reader(src: bytes, box_w: float, box_h: float) -> ImageReader | None:
             nh = max(1, int(w / target))
             img = img.crop((0, (h - nh) // 2, w, (h - nh) // 2 + nh))
         img.thumbnail((600, 600))
-        out = io.BytesIO()
-        img.save(out, "JPEG", quality=88)
-        return ImageReader(io.BytesIO(out.getvalue()))
+        return _jpeg(img)
     except Exception:
         return None
 
 
-def _fit_reader(src: bytes, max_w: float, max_h: float) -> tuple[ImageReader, float, float] | None:
-    """Scale down to fit while keeping the aspect (principal signature)."""
+def _signature_reader(src: bytes, max_w: float, max_h: float) -> tuple[ImageReader, float, float] | None:
+    """Keeps the aspect; transparent PNG signatures keep their transparency."""
     try:
-        img = PILImage.open(io.BytesIO(src)).convert("RGB")
+        img = PILImage.open(io.BytesIO(src))
         w, h = img.size
         scale = min(max_w / w, max_h / h)
-        out = io.BytesIO()
-        img.save(out, "JPEG", quality=88)
-        return ImageReader(io.BytesIO(out.getvalue())), w * scale, h * scale
+        if img.mode in ("RGBA", "LA", "P"):
+            out = io.BytesIO()
+            img.convert("RGBA").save(out, "PNG")
+            reader = ImageReader(io.BytesIO(out.getvalue()))
+        else:
+            reader = _jpeg(img.convert("RGB"))
+        return reader, w * scale, h * scale
     except Exception:
         return None
 
@@ -84,35 +103,27 @@ def _fmt_dob(iso: str) -> str:
     return "/".join(reversed(parts)) if len(parts) == 3 else iso
 
 
-def _fit_text(c: canvas.Canvas, text: str, font: str, size: float, max_w: float) -> str:
+def _fit(text: str, font: str, size: float, max_w: float) -> str:
     text = text or ""
-    if c.stringWidth(text, font, size) <= max_w:
+    if stringWidth(text, font, size) <= max_w:
         return text
-    while text and c.stringWidth(text + "…", font, size) > max_w:
+    while text and stringWidth(text + "…", font, size) > max_w:
         text = text[:-1]
     return text + "…" if text else "…"
 
 
-def _barcode(c: canvas.Canvas, seed: str, x: float, y: float, h: float, max_w: float) -> None:
-    source = (seed or "rc").strip() or "rc"
-    c.setFillColor(INK)
-    cx = x
-    for i in range(30):
-        bw = (((ord(source[i % len(source)]) + i * 13) % 3) + 1) * 0.55 * mm
-        if cx + bw > x + max_w:
-            break
-        c.rect(cx, y, bw, h, stroke=0, fill=1)
-        cx += bw + 0.7 * mm
+def _lines(text: str, font: str, size: float, max_w: float, max_lines: int) -> list[str]:
+    lines = simpleSplit(text or "", font, size, max_w)
+    if len(lines) > max_lines:
+        lines = lines[:max_lines]
+        lines[-1] = _fit(lines[-1] + "…", font, size, max_w)
+    return lines
 
 
 def _page_furniture(c: canvas.Canvas, school, page_no: int, pages: int) -> None:
     c.setFont("Helvetica", 6.5)
     c.setFillColor(MUTED)
-    c.drawString(
-        MARGIN,
-        A4[1] - 4.2 * mm,
-        _fit_text(c, f"{school.name} — Student ID Cards", "Helvetica", 6.5, 110 * mm),
-    )
+    c.drawString(MARGIN, A4[1] - 4.2 * mm, _fit(f"{school.name} — Student ID Cards", "Helvetica", 6.5, 110 * mm))
     c.drawRightString(A4[0] - MARGIN, A4[1] - 4.2 * mm, "RC Creations")
     c.drawRightString(A4[0] - MARGIN, 3.2 * mm, f"Page {page_no} of {pages}")
 
@@ -120,175 +131,191 @@ def _page_furniture(c: canvas.Canvas, school, page_no: int, pages: int) -> None:
 def _logo(c: canvas.Canvas, school, cx: float, cy: float, r: float) -> None:
     raw = _decode(school.logo)
     reader = _fill_reader(raw, 2 * r, 2 * r) if raw else None
+    c.saveState()
     if reader:
         c.setFillColor(white)
-        c.circle(cx, cy, r + 0.5 * mm, stroke=0, fill=1)
-        c.drawImage(reader, cx - r, cy - r, 2 * r, 2 * r, mask="auto")
+        c.circle(cx, cy, r, stroke=0, fill=1)
+        path = c.beginPath()
+        path.circle(cx, cy, r)
+        c.clipPath(path, stroke=0, fill=0)
+        c.drawImage(reader, cx - r, cy - r, 2 * r, 2 * r)
     else:
         c.setFillColor(GOLD)
         c.circle(cx, cy, r, stroke=0, fill=1)
+    c.restoreState()
     c.setStrokeColor(white)
     c.setLineWidth(0.6)
-    c.circle(cx, cy, r + 0.4 * mm, stroke=1, fill=0)
+    c.circle(cx, cy, r + 0.3 * mm, stroke=1, fill=0)
 
 
-def _photo(c, photo: bytes | None, student_name: str, x: float, y: float, w: float, h: float, accent) -> None:
+def _header(c: canvas.Canvas, school, accent, x: float, y: float, w: float, h: float, landscape: bool) -> float:
+    """Logo top-left, name + address to its right (2 lines each max). Returns body top y."""
+    top = y + h
+    c.setFillColor(accent)
+    c.rect(x, top - HEADER_H, w, HEADER_H, stroke=0, fill=1)
+    c.setFillColor(GOLD)
+    c.rect(x, top - HEADER_H - 0.8 * mm, w, 0.8 * mm, stroke=0, fill=1)
+
+    r = 4.4 * mm if landscape else 3.8 * mm
+    pad = 2.6 * mm
+    cx, cy = x + pad + r, top - HEADER_H / 2
+    _logo(c, school, cx, cy, r)
+
+    tx = cx + r + 2.2 * mm
+    tw = x + w - pad - tx
+    name_size, addr_size = (7.6, 4.9) if landscape else (6.4, 4.4)
+    name_lines = _lines(school.name.upper(), "Helvetica-Bold", name_size, tw, 2)
+    addr_lines = _lines(school.address.strip(), "Helvetica", addr_size, tw, 2) if school.address.strip() else []
+    name_lead, addr_lead, gap = name_size * 1.15, addr_size * 1.25, 0.7 * mm
+    block = len(name_lines) * name_lead + (gap + len(addr_lines) * addr_lead if addr_lines else 0)
+
+    baseline = cy + block / 2 - name_size * 0.82
+    c.setFillColor(white)
+    c.setFont("Helvetica-Bold", name_size)
+    for line in name_lines:
+        c.drawString(tx, baseline, line)
+        baseline -= name_lead
+    if addr_lines:
+        baseline += name_lead - name_size * 0.18 - gap - addr_size
+        c.setFillAlpha(0.82)
+        c.setFont("Helvetica", addr_size)
+        for line in addr_lines:
+            c.drawString(tx, baseline, line)
+            baseline -= addr_lead
+        c.setFillAlpha(1)
+    return top - HEADER_H - 0.8 * mm
+
+
+def _photo(c, photo: bytes | None, student_name: str, x, y, w, h, accent) -> None:
     reader = _fill_reader(photo, w, h) if photo else None
     if reader:
         c.drawImage(reader, x, y, w, h)
     else:
-        c.setFillColor(BADGE_BG)
+        c.setFillColor(HexColor("#EFF6FF"))
         c.rect(x, y, w, h, stroke=0, fill=1)
         parts = [p for p in (student_name or "?").split() if p][:2]
         c.setFont("Helvetica-Bold", 13)
         c.setFillColor(accent)
         c.drawCentredString(x + w / 2, y + h / 2 - 4.5, "".join(p[0] for p in parts).upper() or "?")
     c.setStrokeColor(accent)
-    c.setLineWidth(0.5)
+    c.setLineWidth(0.6)
     c.rect(x, y, w, h, stroke=1, fill=0)
 
 
+def _badge(c, text: str, accent, x: float, y: float, centered_at: float | None = None) -> None:
+    size = 6
+    tw = stringWidth(text, "Helvetica-Bold", size)
+    bw, bh = tw + 3.4 * mm, 4.3 * mm
+    bx = centered_at - bw / 2 if centered_at is not None else x
+    c.setFillColor(BADGE_BG)
+    c.setStrokeColor(accent)
+    c.setLineWidth(0.5)
+    c.roundRect(bx, y, bw, bh, 1.2 * mm, stroke=1, fill=1)
+    c.setFillColor(accent)
+    c.setFont("Helvetica-Bold", size)
+    c.drawCentredString(bx + bw / 2, y + 1.45 * mm, text)
+
+
+def _details(c, student, school, x: float, top_baseline: float, w: float, cols: int = 2) -> None:
+    """Short fields `cols` per row (inline LABEL value), then a wrapping address row."""
+    label_c, value_c = HexColor(school.label_color), HexColor(school.value_color)
+    short = [
+        ("ROLL NO", student.roll_no),
+        ("DOB", _fmt_dob(student.dob)),
+        ("CONTACT", student.contact_no.strip()),
+        ("BLOOD GROUP", student.blood_group.strip()),
+    ]
+    short = [(label, value) for label, value in short if value]
+    lab_size, val_size, step = 4.4, 6.2, (3.5 if cols == 2 else 3.3) * mm
+    col_w = w / cols
+    baseline = top_baseline
+    for i in range(0, len(short), cols):
+        for j, (label, value) in enumerate(short[i : i + cols]):
+            cx = x + j * col_w
+            c.setFillColor(label_c)
+            c.setFont("Helvetica-Bold", lab_size)
+            c.drawString(cx, baseline, label)
+            lw = stringWidth(label, "Helvetica-Bold", lab_size) + 1 * mm
+            c.setFillColor(value_c)
+            c.setFont("Helvetica-Bold", val_size)
+            c.drawString(cx + lw, baseline, _fit(value, "Helvetica-Bold", val_size, col_w - lw - 1 * mm))
+        baseline -= step
+
+    address = student.address.strip()
+    if address:
+        c.setFillColor(label_c)
+        c.setFont("Helvetica-Bold", lab_size)
+        c.drawString(x, baseline, "ADDRESS")
+        lw = stringWidth("ADDRESS", "Helvetica-Bold", lab_size) + 1 * mm
+        c.setFillColor(value_c)
+        c.setFont("Helvetica", val_size - 0.6)
+        for line in _lines(address, "Helvetica", val_size - 0.6, w - lw, 2):
+            c.drawString(x + lw, baseline, line)
+            baseline -= step * 0.85
+
+
 def _signature_block(c, school, x_right: float, y_base: float, max_w: float, max_h: float) -> None:
-    """Signature image (or a signing line) with the principal's name beneath it."""
     sig = _decode(school.principal_signature)
-    if sig:
-        fitted = _fit_reader(sig, max_w, max_h)
-        if fitted:
-            reader, sw, sh = fitted
-            c.drawImage(reader, x_right - sw, y_base + 2.2 * mm, sw, sh, mask="auto")
-        else:
-            sig = None
-    if not sig:
+    fitted = _signature_reader(sig, max_w, max_h) if sig else None
+    if fitted:
+        reader, sw, sh = fitted
+        c.drawImage(reader, x_right - sw, y_base + 2.2 * mm, sw, sh, mask="auto")
+    else:
         c.setStrokeColor(HexColor("#94A3B8"))
         c.setLineWidth(0.4)
-        c.line(x_right - max_w, y_base + max_h, x_right, y_base + max_h)
-    c.setFillColor(INK)
-    c.setFont("Helvetica-Bold", 4.5)
-    c.drawRightString(x_right, y_base, _fit_text(c, school.principal_name or "Principal", "Helvetica-Bold", 4.5, max_w))
-    c.setFillColor(MUTED)
-    c.setFont("Helvetica", 3.5)
-    c.drawRightString(x_right, y_base - 1.6 * mm, "PRINCIPAL")
+        c.line(x_right - max_w * 0.8, y_base + 2.2 * mm + max_h * 0.55, x_right, y_base + 2.2 * mm + max_h * 0.55)
+    c.setFillColor(HexColor(school.value_color))
+    c.setFont("Helvetica-Bold", 4.6)
+    c.drawRightString(x_right, y_base + 0.9 * mm, _fit(school.principal_name or "Principal", "Helvetica-Bold", 4.6, max_w))
+    c.setFillColor(HexColor(school.label_color))
+    c.setFont("Helvetica", 3.6)
+    c.drawRightString(x_right, y_base - 0.6 * mm, "PRINCIPAL")
 
 
-def _draw_landscape(c, school, student, accent, photo: bytes | None, x, y, w, h) -> None:
-    header_h, footer_h = 13.5, 12
-    c.setFillColor(white)
-    c.rect(x, y, w, h, stroke=0, fill=1)
+def _draw_card(c, school, student, accent, photo: bytes | None, x, y, w, h, landscape: bool) -> None:
+    body_top = _header(c, school, accent, x, y, w, h, landscape)
+    c.setFillColor(HexColor(school.body_color))
+    c.rect(x, y, w, body_top - y, stroke=0, fill=1)
+    value_c = HexColor(school.value_color)
 
-    # header strip + gold security line
-    c.setFillColor(accent)
-    c.rect(x, y + h - header_h * mm, w, header_h * mm, stroke=0, fill=1)
-    c.setFillColor(GOLD)
-    c.rect(x, y + h - header_h * mm - 0.8 * mm, w, 0.8 * mm, stroke=0, fill=1)
-    _logo(c, school, x + 7.5 * mm, y + h - header_h / 2 * mm, 4.5 * mm)
-    c.setFillColor(white)
-    c.setFont("Helvetica-Bold", 8)
-    c.drawString(x + 14 * mm, y + h - 6.0 * mm, _fit_text(c, school.name.upper(), "Helvetica-Bold", 8, w - 18 * mm))
-    c.setFillAlpha(0.75)
-    c.setFont("Helvetica", 5)
-    c.drawString(x + 14 * mm, y + h - 10.6 * mm, _fit_text(c, school.address, "Helvetica", 5, w - 18 * mm))
-    c.setFillAlpha(1)
-
-    # body: photo left, details right
-    _photo(c, photo, student.name, x + 3.5 * mm, y + 16 * mm, 15 * mm, 19 * mm, accent)
-    c.setFillColor(INK)
-    c.setFont("Helvetica-Bold", 9)
-    c.drawString(x + 21.5 * mm, y + 31 * mm, _fit_text(c, student.name, "Helvetica-Bold", 9, w - 25 * mm))
-    badge_w = 20 * mm
-    c.setFillColor(BADGE_BG)
-    c.setStrokeColor(BADGE_LINE)
-    c.setLineWidth(0.4)
-    c.roundRect(x + 21.5 * mm, y + 24.6 * mm, badge_w, 4.6 * mm, 1.2 * mm, stroke=1, fill=1)
-    c.setFillColor(accent)
-    c.setFont("Helvetica-Bold", 6)
-    c.drawCentredString(
-        x + 21.5 * mm + badge_w / 2,
-        y + 26.2 * mm,
-        _fit_text(c, f"Class {student.class_name}", "Helvetica-Bold", 6, badge_w - 2 * mm),
-    )
-    c.setFillColor(MUTED)
-    c.setFont("Helvetica", 4.8)
-    c.drawString(x + 21.5 * mm, y + 20.8 * mm, "ROLL NO")
-    c.drawString(x + 50 * mm, y + 20.8 * mm, "DATE OF BIRTH")
-    c.setFillColor(INK)
-    c.setFont("Helvetica-Bold", 7)
-    c.drawString(x + 21.5 * mm, y + 17.2 * mm, _fit_text(c, student.roll_no, "Helvetica-Bold", 7, 26 * mm))
-    c.drawString(x + 50 * mm, y + 17.2 * mm, _fit_text(c, _fmt_dob(student.dob), "Helvetica-Bold", 7, 30 * mm))
-
-    # footer: barcode left, signature right
-    c.setFillColor(FOOTER_BG)
-    c.rect(x, y, w, footer_h * mm, stroke=0, fill=1)
-    c.setStrokeColor(LINE)
-    c.setLineWidth(0.5)
-    c.line(x, y + footer_h * mm, x + w, y + footer_h * mm)
-    _barcode(c, student.name + student.roll_no, x + 3.5 * mm, y + 2.2 * mm, 6 * mm, 34 * mm)
-    _signature_block(c, school, x + w - 3 * mm, y + 2.4 * mm, 24 * mm, 6.4 * mm)
-
-
-def _draw_portrait(c, school, student, accent, photo: bytes | None, x, y, w, h) -> None:
-    header_h, footer_h = 18, 13
-    c.setFillColor(white)
-    c.rect(x, y, w, h, stroke=0, fill=1)
-
-    # header strip + gold security line
-    c.setFillColor(accent)
-    c.rect(x, y + h - header_h * mm, w, header_h * mm, stroke=0, fill=1)
-    c.setFillColor(GOLD)
-    c.rect(x, y + h - header_h * mm - 0.8 * mm, w, 0.8 * mm, stroke=0, fill=1)
-    _logo(c, school, x + w / 2, y + h - 8 * mm, 4.5 * mm)
-    c.setFillColor(white)
-    c.setFont("Helvetica-Bold", 7.5)
-    c.drawCentredString(x + w / 2, y + h - 14.8 * mm, _fit_text(c, school.name.upper(), "Helvetica-Bold", 7.5, w - 6 * mm))
-    c.setFillAlpha(0.75)
-    c.setFont("Helvetica", 4.8)
-    c.drawCentredString(x + w / 2, y + h - 17.2 * mm, _fit_text(c, school.address, "Helvetica", 4.8, w - 6 * mm))
-    c.setFillAlpha(1)
-
-    # body: centred photo and details
-    _photo(c, photo, student.name, x + (w - 22 * mm) / 2, y + 39 * mm, 22 * mm, 27 * mm, accent)
-    c.setFillColor(INK)
-    c.setFont("Helvetica-Bold", 10)
-    c.drawCentredString(x + w / 2, y + 35 * mm, _fit_text(c, student.name, "Helvetica-Bold", 10, w - 8 * mm))
-    badge_w = 34 * mm
-    c.setFillColor(BADGE_BG)
-    c.setStrokeColor(BADGE_LINE)
-    c.setLineWidth(0.4)
-    c.roundRect(x + (w - badge_w) / 2, y + 28.2 * mm, badge_w, 5 * mm, 1.4 * mm, stroke=1, fill=1)
-    c.setFillColor(accent)
-    c.setFont("Helvetica-Bold", 6.5)
-    c.drawCentredString(
-        x + w / 2, y + 29.9 * mm, _fit_text(c, f"Class {student.class_name}", "Helvetica-Bold", 6.5, badge_w - 2 * mm)
-    )
-    c.setFillColor(MUTED)
-    c.setFont("Helvetica", 4.8)
-    c.drawCentredString(x + 14.5 * mm, y + 22.6 * mm, "ROLL NO")
-    c.drawCentredString(x + 39.5 * mm, y + 22.6 * mm, "DATE OF BIRTH")
-    c.setFillColor(INK)
-    c.setFont("Helvetica-Bold", 7)
-    c.drawCentredString(x + 14.5 * mm, y + 18.6 * mm, _fit_text(c, student.roll_no, "Helvetica-Bold", 7, 20 * mm))
-    c.drawCentredString(x + 39.5 * mm, y + 18.6 * mm, _fit_text(c, _fmt_dob(student.dob), "Helvetica-Bold", 7, 20 * mm))
-
-    # footer: barcode left, signature right
-    c.setFillColor(FOOTER_BG)
-    c.rect(x, y, w, footer_h * mm, stroke=0, fill=1)
-    c.setStrokeColor(LINE)
-    c.setLineWidth(0.5)
-    c.line(x, y + footer_h * mm, x + w, y + footer_h * mm)
-    _barcode(c, student.name + student.roll_no, x + 3 * mm, y + 3.2 * mm, 6 * mm, 24 * mm)
-    c.setFillColor(MUTED)
-    c.setFont("Helvetica", 3.8)
-    c.drawString(x + 3 * mm, y + 1.2 * mm, "STUDENT ID CARD")
-    _signature_block(c, school, x + w - 3 * mm, y + 2.6 * mm, 22 * mm, 7 * mm)
+    if landscape:
+        pw, ph = 15 * mm, 19 * mm
+        _photo(c, photo, student.name, x + 3.5 * mm, body_top - 2.6 * mm - ph, pw, ph, accent)
+        tx, tw = x + 21.5 * mm, w - 24.5 * mm
+        name_base = body_top - 5.8 * mm
+        c.setFillColor(value_c)
+        c.setFont("Helvetica-Bold", 9)
+        c.drawString(tx, name_base, _fit(student.name, "Helvetica-Bold", 9, tw))
+        _badge(c, _fit(f"Class {student.class_name}", "Helvetica-Bold", 6, tw - 4 * mm), accent, tx, name_base - 6.3 * mm)
+        _details(c, student, school, tx, name_base - 10.2 * mm, tw)
+        _signature_block(c, school, x + w - 3 * mm, y + 2 * mm, 24 * mm, 5.6 * mm)
+    else:
+        pw, ph = 20 * mm, 24.5 * mm
+        _photo(c, photo, student.name, x + (w - pw) / 2, body_top - 2.4 * mm - ph, pw, ph, accent)
+        name_base = body_top - 2.4 * mm - ph - 4.2 * mm
+        c.setFillColor(value_c)
+        c.setFont("Helvetica-Bold", 9.5)
+        c.drawCentredString(x + w / 2, name_base, _fit(student.name, "Helvetica-Bold", 9.5, w - 6 * mm))
+        _badge(
+            c,
+            _fit(f"Class {student.class_name}", "Helvetica-Bold", 6, w - 12 * mm),
+            accent,
+            0,
+            name_base - 6.2 * mm,
+            centered_at=x + w / 2,
+        )
+        _details(c, student, school, x + 3.5 * mm, name_base - 9.6 * mm, w - 7 * mm, cols=1)
+        _signature_block(c, school, x + w - 3 * mm, y + 2.2 * mm, 22 * mm, 6.4 * mm)
 
 
 def build_cards_pdf(school, students: list, photos: dict[str, bytes] | None = None) -> bytes:
     """Returns PDF bytes: `students` laid out on A4 sheets at standard CR80 size."""
     photos = photos or {}
-    portrait = school.orientation == "portrait"
-    cw, ch = (CARD_P_W, CARD_P_H) if portrait else (CARD_L_W, CARD_L_H)
-    cols, rows = (3, 3) if portrait else (2, 5)
+    landscape = school.orientation != "portrait"
+    cw, ch = (CARD_L_W, CARD_L_H) if landscape else (CARD_P_W, CARD_P_H)
+    cols, rows = (2, 5) if landscape else (3, 3)
     per_page = cols * rows
-    pages = max(1, math.ceil(len(students) / per_page)) if students else 1
+    pages = max(1, math.ceil(len(students) / per_page))
     accent = HexColor(school.card_color or "#1e3a8a")
 
     buf = io.BytesIO()
@@ -307,16 +334,12 @@ def build_cards_pdf(school, students: list, photos: dict[str, bytes] | None = No
         y = A4[1] - MARGIN - (row + 1) * ch - row * GAP
         c.saveState()
         path = c.beginPath()
-        path.rect(x, y, cw, ch)
+        path.roundRect(x, y, cw, ch, 1.5 * mm)
         c.clipPath(path, stroke=0, fill=0)
         photo: bytes | None = None
         if student.photo:
-            if student.photo.startswith("http"):
-                photo = photos.get(student.photo)
-            else:
-                photo = _decode(student.photo)
-        draw = _draw_portrait if portrait else _draw_landscape
-        draw(c, school, student, accent, photo, x, y, cw, ch)
+            photo = photos.get(student.photo) if student.photo.startswith("http") else _decode(student.photo)
+        _draw_card(c, school, student, accent, photo, x, y, cw, ch, landscape)
         c.restoreState()
         c.setStrokeColor(LINE)
         c.setLineWidth(0.3)

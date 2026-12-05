@@ -17,6 +17,9 @@ class SchoolCreate(BaseModel):
     orientation: str = Field(default="landscape", pattern=r"^(landscape|portrait)$")
     principal_name: str = ""
     principal_signature: str | None = Field(default=None, max_length=3_000_000)
+    body_color: str = Field(default="#ffffff", pattern=r"^#[0-9a-fA-F]{6}$")
+    label_color: str = Field(default="#475569", pattern=r"^#[0-9a-fA-F]{6}$")
+    value_color: str = Field(default="#0f172a", pattern=r"^#[0-9a-fA-F]{6}$")
 
 
 class School(BaseModel):
@@ -30,6 +33,9 @@ class School(BaseModel):
     orientation: str = "landscape"
     principal_name: str = ""
     principal_signature: str | None = None
+    body_color: str = "#ffffff"
+    label_color: str = "#475569"
+    value_color: str = "#0f172a"
     link_code: str
     created_at: datetime = Field(default_factory=utcnow)
     student_count: int = 0
@@ -46,3 +52,6 @@ class PublicSchool(BaseModel):
     orientation: str = "landscape"
     principal_name: str = ""
     principal_signature: str | None = None
+    body_color: str = "#ffffff"
+    label_color: str = "#475569"
+    value_color: str = "#0f172a"

@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Check, RectangleHorizontal, RectangleVertical } from "lucide-react";
+import { RectangleHorizontal, RectangleVertical } from "lucide-react";
 import { toast } from "sonner";
-import { SizedIDCard } from "@/components/id-card/IDCard";
+import { ColorField } from "@/components/ColorField";
+import { SAMPLE_STUDENT, SizedIDCard } from "@/components/id-card/IDCard";
 import { PhotoInput } from "@/components/PhotoInput";
 import { Button } from "@/components/ui/button";
 import {
@@ -45,9 +46,38 @@ const EMPTY: SchoolInput = {
   orientation: "landscape",
   principal_name: "",
   principal_signature: null,
+  body_color: "#ffffff",
+  label_color: "#475569",
+  value_color: "#0f172a",
 };
 
-const SAMPLE_STUDENT = { name: "Student Name", class_name: "8 · A", roll_no: "001", dob: "2012-04-01", photo: null };
+const BODY_COLORS = [
+  { hex: "#ffffff", name: "White" },
+  { hex: "#f8fafc", name: "Pearl grey" },
+  { hex: "#fffbeb", name: "Ivory" },
+  { hex: "#eff6ff", name: "Ice blue" },
+  { hex: "#f0fdf4", name: "Mint" },
+  { hex: "#fdf2f8", name: "Blush" },
+  { hex: "#fef3c7", name: "Wheat" },
+];
+
+const LABEL_COLORS = [
+  { hex: "#475569", name: "Slate" },
+  { hex: "#64748b", name: "Grey" },
+  { hex: "#1e3a8a", name: "Navy" },
+  { hex: "#7f1d1d", name: "Maroon" },
+  { hex: "#b45309", name: "Gold" },
+  { hex: "#14532d", name: "Green" },
+];
+
+const VALUE_COLORS = [
+  { hex: "#0f172a", name: "Ink" },
+  { hex: "#000000", name: "Black" },
+  { hex: "#1e3a8a", name: "Navy" },
+  { hex: "#7f1d1d", name: "Maroon" },
+  { hex: "#14532d", name: "Green" },
+  { hex: "#581c87", name: "Purple" },
+];
 
 function SectionTitle({ step, children }: { step: number; children: string }) {
   return (
@@ -78,6 +108,9 @@ export function SchoolFormModal({ open, onOpenChange, school }: SchoolFormModalP
               orientation: school.orientation,
               principal_name: school.principal_name,
               principal_signature: school.principal_signature,
+              body_color: school.body_color,
+              label_color: school.label_color,
+              value_color: school.value_color,
             }
           : EMPTY,
       );
@@ -101,7 +134,6 @@ export function SchoolFormModal({ open, onOpenChange, school }: SchoolFormModalP
   });
 
   const set = (patch: Partial<SchoolInput>) => setForm((f) => ({ ...f, ...patch }));
-  const isPreset = PRESET_COLORS.some((c) => c.hex === form.card_color);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -123,38 +155,7 @@ export function SchoolFormModal({ open, onOpenChange, school }: SchoolFormModalP
         >
           <div className="space-y-4">
             <SectionTitle step={1}>Card header colour</SectionTitle>
-            <div className="flex flex-wrap items-center gap-2" data-testid="card-color-options">
-              {PRESET_COLORS.map((c) => (
-                <button
-                  key={c.hex}
-                  type="button"
-                  title={c.name}
-                  aria-label={c.name}
-                  onClick={() => set({ card_color: c.hex })}
-                  data-testid={`card-color-${c.hex.slice(1)}`}
-                  className={`flex size-9 items-center justify-center rounded-full border-2 transition-transform duration-150 hover:scale-110 ${
-                    form.card_color === c.hex ? "border-amber-500 ring-2 ring-amber-500/30" : "border-white shadow"
-                  }`}
-                  style={{ backgroundColor: c.hex }}
-                >
-                  {form.card_color === c.hex && <Check className="size-4 text-white" />}
-                </button>
-              ))}
-              <label
-                className={`flex h-9 cursor-pointer items-center gap-2 rounded-full border-2 px-3 text-xs font-semibold text-slate-700 ${
-                  !isPreset ? "border-amber-500" : "border-slate-200"
-                }`}
-              >
-                <input
-                  type="color"
-                  value={form.card_color}
-                  onChange={(e) => set({ card_color: e.target.value })}
-                  className="size-5 cursor-pointer rounded-full border-0 bg-transparent p-0"
-                  data-testid="card-color-custom-input"
-                />
-                Custom
-              </label>
-            </div>
+            <ColorField label="Header background" value={form.card_color} onChange={(card_color) => set({ card_color })} presets={PRESET_COLORS} testId="card-color" />
 
             <SectionTitle step={2}>School details</SectionTitle>
             <div className="space-y-2">
@@ -237,7 +238,12 @@ export function SchoolFormModal({ open, onOpenChange, school }: SchoolFormModalP
               ))}
             </div>
 
-            <SectionTitle step={4}>Principal</SectionTitle>
+            <SectionTitle step={4}>Details area colours</SectionTitle>
+            <ColorField label="Details background" value={form.body_color} onChange={(body_color) => set({ body_color })} presets={BODY_COLORS} testId="body-color" />
+            <ColorField label="Field names (Roll No, DOB…)" value={form.label_color} onChange={(label_color) => set({ label_color })} presets={LABEL_COLORS} testId="label-color" />
+            <ColorField label="Field data (student name & values)" value={form.value_color} onChange={(value_color) => set({ value_color })} presets={VALUE_COLORS} testId="value-color" />
+
+            <SectionTitle step={5}>Principal</SectionTitle>
             <div className="space-y-2">
               <Label htmlFor="principal-name-input">Principal name</Label>
               <Input

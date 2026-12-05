@@ -4,15 +4,24 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CheckCircle2, FileDown, GraduationCap, Loader2, RotateCcw, Send } from "lucide-react";
 import { toast } from "sonner";
 import { SizedIDCard, initials } from "@/components/id-card/IDCard";
-import { PhotoInput } from "@/components/PhotoInput";
+import { StudentFields, isStudentValid } from "@/components/StudentFields";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ApiError, apiDownload, apiGet, apiPost } from "@/lib/api";
 import { SUBMITTED_BY_LABEL, type PublicSchool, type Student, type StudentInput, type SubmittedBy } from "@/lib/types";
 
-const EMPTY: StudentInput = { name: "", class_name: "", roll_no: "", dob: "", photo: null, submitted_by: "student" };
+const EMPTY: StudentInput = {
+  name: "",
+  class_name: "",
+  roll_no: "",
+  dob: "",
+  photo: null,
+  submitted_by: "student",
+  contact_no: "",
+  address: "",
+  blood_group: "",
+};
 
 export default function FillPage() {
   const { code = "" } = useParams();
@@ -61,7 +70,7 @@ export default function FillPage() {
   };
 
   const set = (patch: Partial<StudentInput>) => setForm((f) => ({ ...f, ...patch }));
-  const valid = Boolean(form.name.trim() && form.class_name.trim() && form.roll_no.trim() && form.dob);
+  const valid = isStudentValid(form);
 
   const school = schoolQuery.data;
   const students = studentsQuery.data ?? [];
@@ -74,6 +83,9 @@ export default function FillPage() {
     orientation: school?.orientation ?? "landscape",
     principal_name: school?.principal_name ?? "",
     principal_signature: school?.principal_signature ?? null,
+    body_color: school?.body_color ?? "#ffffff",
+    label_color: school?.label_color ?? "#475569",
+    value_color: school?.value_color ?? "#0f172a",
   };
 
   return (
@@ -152,32 +164,7 @@ export default function FillPage() {
                         ))}
                       </div>
                     </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="student-name-input">Student full name *</Label>
-                      <Input id="student-name-input" value={form.name} onChange={(e) => set({ name: e.target.value })} placeholder="e.g. Ananya Sharma" data-testid="student-name-input" />
-                    </div>
-                    <div className="grid gap-4 sm:grid-cols-2">
-                      <div className="space-y-2">
-                        <Label htmlFor="student-class-input">Class / Section *</Label>
-                        <Input id="student-class-input" value={form.class_name} onChange={(e) => set({ class_name: e.target.value })} placeholder="e.g. 10 · A" data-testid="student-class-input" />
-                      </div>
-                      <div className="space-y-2">
-                        <Label htmlFor="student-roll-input">Roll number *</Label>
-                        <Input id="student-roll-input" value={form.roll_no} onChange={(e) => set({ roll_no: e.target.value })} placeholder="e.g. 22B451" data-testid="student-roll-input" />
-                      </div>
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="student-dob-input">Date of birth *</Label>
-                      <Input id="student-dob-input" type="date" value={form.dob} onChange={(e) => set({ dob: e.target.value })} data-testid="student-dob-input" />
-                    </div>
-                    <PhotoInput
-                      label="Student photo (passport style)"
-                      value={form.photo}
-                      onChange={(photo) => set({ photo })}
-                      testId="student-photo-input"
-                      maxSide={480}
-                      hint="Plain background, face clearly visible"
-                    />
+                    <StudentFields form={form} set={set} />
                     <div className="flex flex-wrap gap-2 pt-2">
                       <Button type="submit" size="lg" disabled={!valid || submit.isPending} data-testid="submit-student-button">
                         <Send className="size-4" />

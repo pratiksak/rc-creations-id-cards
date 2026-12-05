@@ -21,6 +21,9 @@ export interface School {
   orientation: Orientation;
   principal_name: string;
   principal_signature: string | null;
+  body_color: string;
+  label_color: string;
+  value_color: string;
   link_code: string;
   created_at: string;
   student_count: number;
@@ -37,6 +40,9 @@ export interface SchoolInput {
   orientation: Orientation;
   principal_name: string;
   principal_signature: string | null;
+  body_color: string;
+  label_color: string;
+  value_color: string;
 }
 
 // mirrors models/school.py::PublicSchool
@@ -49,6 +55,9 @@ export interface PublicSchool {
   orientation: Orientation;
   principal_name: string;
   principal_signature: string | null;
+  body_color: string;
+  label_color: string;
+  value_color: string;
 }
 
 // mirrors models/student.py::Student
@@ -61,6 +70,9 @@ export interface Student {
   dob: string;
   photo: string | null;
   submitted_by: SubmittedBy;
+  contact_no: string;
+  address: string;
+  blood_group: string;
   created_at: string;
 }
 
@@ -72,6 +84,9 @@ export interface StudentInput {
   dob: string;
   photo: string | null;
   submitted_by: SubmittedBy;
+  contact_no: string;
+  address: string;
+  blood_group: string;
 }
 
 // mirrors models/student.py::ClassSummary
@@ -79,6 +94,8 @@ export interface ClassSummary {
   class_name: string;
   count: number;
 }
+
+export const BLOOD_GROUPS = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"] as const;
 
 export const SUBMITTED_BY_LABEL: Record<SubmittedBy, string> = {
   student: "Student",
